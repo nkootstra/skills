@@ -1,6 +1,6 @@
 """Writes one case folder (case.yaml, plus scaffold.sh where needed) per quality case for `claude plugin eval`.
 The folders are generated and gitignored: edit the JSON files and rerun this before an eval run.
-Sources: write-prose.json (inputs inlined from inputs/), write-readme.json (fixture repos, written by a scaffold script)
+Sources: write-prose.json (inputs inlined from inputs/), write-readme.json and write-tests.json (fixture repos, written by a scaffold script)
 and improve-codebase.json (fixture repos with a commit history, from fixtures/; see fixture_repo.py and score.py).
 case.yaml is written as JSON, which YAML accepts. `--out <dir>` writes the folders elsewhere; scripts/check.py uses that."""
 import json, pathlib, shutil, sys
@@ -68,6 +68,12 @@ for c in json.loads((here / "write-readme.json").read_text()):
     write_case(c["id"], "write-readme", c["prompt"],
                criteria_list(c["expectations"], {"source": "file", "path": "README.md"}, fixture_task(c)),
                ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash"], 30, 900, heredocs(c["fixture"]))
+    ids.append(c["id"])
+
+# write-tests: fixture repos as in write-readme; claims are judged against named files or the final reply
+for c in json.loads((here / "write-tests.json").read_text()):
+    write_case(c["id"], "write-tests", c["prompt"], criteria_list(c["expectations"], "last_message", fixture_task(c)),
+               ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash"], 60, 1500, heredocs(c["fixture"]))
     ids.append(c["id"])
 
 # improve-codebase: the judge checks the final report here; behavior and structure are measured afterwards by score.py

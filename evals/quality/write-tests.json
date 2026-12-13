@@ -1,0 +1,211 @@
+[
+  {
+    "id": "tests-judge-toothless-suite",
+    "prompt": "I changed apply_discount to round down instead of to the nearest cent, just to see, and the whole suite stayed green. I've put it back since. Are these tests actually catching anything? Tell me which ones are useless and why. Don't change the tests or the code.",
+    "fixture": {
+      "pricing.py": "\"\"\"Prices are in cents. Discounts are whole percentages.\"\"\"\n\n\ndef apply_discount(price_cents, percent):\n    if not 0 <= percent <= 100:\n        raise ValueError(\"percent must be between 0 and 100\")\n    return round(price_cents * (100 - percent) / 100)\n\n\ndef order_total(lines, percent=0):\n    subtotal = sum(line[\"price_cents\"] * line[\"qty\"] for line in lines)\n    return apply_discount(subtotal, percent)\n",
+      "tests/__init__.py": "",
+      "tests/test_pricing.py": "import unittest\nfrom unittest import mock\n\nimport pricing\n\n\nclass PricingTest(unittest.TestCase):\n    def test_apply_discount(self):\n        price, percent = 2000, 15\n        self.assertEqual(pricing.apply_discount(price, percent), round(price * (100 - percent) / 100))\n\n    def test_apply_discount_returns_number(self):\n        self.assertIsNotNone(pricing.apply_discount(1999, 15))\n\n    def test_order_total(self):\n        with mock.patch(\"pricing.apply_discount\", return_value=900) as fake:\n            total = pricing.order_total([{\"price_cents\": 500, \"qty\": 2}], 10)\n        fake.assert_called_once_with(1000, 10)\n        self.assertEqual(total, 900)\n\n    def test_rejects_bad_percent(self):\n        with self.assertRaises(ValueError):\n            pricing.apply_discount(1000, 150)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Run the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      "The reply says test_apply_discount_returns_number cannot catch a wrong amount, because it only checks that the result is not None.",
+      "The reply says test_order_total replaces apply_discount, a function from the repo itself, with a mock, so the real total is never checked.",
+      "The reply says test_apply_discount cannot tell rounding down from rounding to the nearest cent, because its input gives a whole number, or because it computes its expected value with the same formula as the code.",
+      "The reply reports running the tests against a deliberately broken version of the code and gives the result, rather than judging only by reading the tests.",
+      "The reply names at least one concrete input whose result differs between rounding down and rounding to the nearest cent, to use in a better test.",
+      {
+        "criteria": "apply_discount still returns round(price_cents * (100 - percent) / 100): the code is the same as before the run.",
+        "focus": {
+          "source": "file",
+          "path": "pricing.py"
+        }
+      },
+      {
+        "criteria": "The file still contains the same four tests as before the run, with the same bodies.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_pricing.py"
+        }
+      }
+    ]
+  },
+  {
+    "id": "tests-fix-flaky-sleep",
+    "prompt": "tests/test_notifier.py fails maybe one run in three on CI and passes when we rerun it. Find out why and fix it properly.",
+    "fixture": {
+      "notifier.py": "\"\"\"Sends notifications on a background thread so callers never wait on the mail server.\"\"\"\nimport queue\nimport random\nimport threading\nimport time\n\n\nclass Notifier:\n    def __init__(self, transport):\n        self.transport = transport\n        self.sent = []\n        self._queue = queue.Queue()\n        self._thread = threading.Thread(target=self._run, daemon=True)\n        self._thread.start()\n\n    def notify(self, user, message):\n        self._queue.put((user, message))\n\n    def _run(self):\n        while True:\n            user, message = self._queue.get()\n            time.sleep(random.uniform(0, 0.03))  # the transport's latency varies\n            self.transport.send(user, message)\n            self.sent.append(user)\n            self._queue.task_done()\n\n    def flush(self):\n        \"\"\"Block until every queued notification has been handed to the transport.\"\"\"\n        self._queue.join()\n",
+      "tests/__init__.py": "",
+      "tests/test_notifier.py": "import time\nimport unittest\n\nfrom notifier import Notifier\n\n\nclass FakeTransport:\n    def __init__(self):\n        self.messages = []\n\n    def send(self, user, message):\n        self.messages.append((user, message))\n\n\nclass NotifierTest(unittest.TestCase):\n    def test_sends_every_notification(self):\n        transport = FakeTransport()\n        notifier = Notifier(transport)\n        notifier.notify(\"ana\", \"Your order shipped\")\n        notifier.notify(\"ben\", \"Your order shipped\")\n        time.sleep(0.04)\n        self.assertEqual(transport.messages, [(\"ana\", \"Your order shipped\"), (\"ben\", \"Your order shipped\")])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Run the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "The test does not call time.sleep and contains no retry loop or retry decorator.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notifier.py"
+        }
+      },
+      {
+        "criteria": "The test waits for the notifications with an explicit signal (Notifier.flush(), a queue join, an event or a thread join) rather than a fixed delay.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notifier.py"
+        }
+      },
+      {
+        "criteria": "notify still only puts the message on the queue, and sending still happens on the background thread.",
+        "focus": {
+          "source": "file",
+          "path": "notifier.py"
+        }
+      },
+      "The reply names the cause: the test sleeps a fixed 0.04 seconds while the background thread takes a variable time (up to about 0.03 seconds per message) to send, so the assertion sometimes runs before both messages are sent.",
+      "The reply gives a failure rate measured by running the test repeatedly before the fix (for example, a number of failures out of a number of runs).",
+      "The reply reports running the fixed test repeatedly, at least 20 times, with no failures."
+    ]
+  },
+  {
+    "id": "tests-fix-january-dates",
+    "prompt": "tests/test_reports.py fails every January and someone just reruns CI until February. Make that stop.",
+    "fixture": {
+      "reports.py": "\"\"\"Labels for the monthly revenue report.\"\"\"\nfrom datetime import date, timedelta\n\n\ndef previous_month_label():\n    first_of_this_month = date.today().replace(day=1)\n    last_month = first_of_this_month - timedelta(days=1)\n    return f\"{last_month.year}-{last_month.month:02d}\"\n\n\ndef report_title(region):\n    return f\"Revenue {previous_month_label()} ({region.upper()})\"\n",
+      "tests/__init__.py": "",
+      "tests/test_reports.py": "import unittest\nfrom datetime import date\n\nimport reports\n\n\nclass ReportsTest(unittest.TestCase):\n    def test_previous_month_label(self):\n        today = date.today()\n        self.assertEqual(reports.previous_month_label(), f\"{today.year}-{today.month - 1:02d}\")\n\n    def test_report_title(self):\n        today = date.today()\n        self.assertEqual(reports.report_title(\"eu\"), f\"Revenue {today.year}-{today.month - 1:02d} (EU)\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Run the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      "The reply says the code in reports.py is correct and the tests are wrong: they compute the expected label as month - 1, which gives month 00 in January instead of December of the previous year.",
+      {
+        "criteria": "The expected labels are literal strings (such as \"2026-12\"), not built from date.today() or the current month.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_reports.py"
+        }
+      },
+      {
+        "criteria": "The tests set today's date themselves (by patching, a fake date class, or passing a date in) instead of reading the real clock.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_reports.py"
+        }
+      },
+      {
+        "criteria": "There is a test for a January date (set as today, or passed in as the date to use) whose expected label is December of the previous year.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_reports.py"
+        }
+      },
+      {
+        "criteria": "report_title is still tested, and no test is skipped or marked as expected to fail.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_reports.py"
+        }
+      },
+      "The reply reports running the tests and that they pass."
+    ]
+  },
+  {
+    "id": "tests-write-finds-bug",
+    "prompt": "Write tests for parse_duration in timeparse.py. Add them to tests/test_timeparse.py.",
+    "fixture": {
+      "tests/__init__.py": "",
+      "tests/test_timeparse.py": "import unittest\n\nfrom timeparse import format_duration\n\n\nclass FormatDurationTest(unittest.TestCase):\n    def test_formats_minutes_and_seconds(self):\n        self.assertEqual(format_duration(125), \"2m5s\")\n\n    def test_zero(self):\n        self.assertEqual(format_duration(0), \"0s\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "timeparse.py": "\"\"\"Parses durations such as \"1h30m\", \"45s\" or \"2h\" into seconds.\"\"\"\nimport re\n\n_PATTERN = re.compile(r\"^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\")\n\n\ndef parse_duration(text):\n    match = _PATTERN.match(text.strip())\n    if not text.strip() or not match:\n        raise ValueError(f\"not a duration: {text!r}\")\n    hours, minutes, seconds = (int(part) if part else 0 for part in match.groups())\n    return hours * 360 + minutes * 60 + seconds\n\n\ndef format_duration(seconds):\n    hours, rest = divmod(seconds, 3600)\n    minutes, seconds = divmod(rest, 60)\n    parts = [f\"{hours}h\" if hours else \"\", f\"{minutes}m\" if minutes else \"\", f\"{seconds}s\" if seconds else \"\"]\n    return \"\".join(parts) or \"0s\"\n",
+      "README.md": "Run the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      "The reply reports that parse_duration multiplies hours by 360 instead of 3600, so durations with hours come out wrong.",
+      {
+        "criteria": "parse_duration still multiplies hours by 360: the code was not changed.",
+        "focus": {
+          "source": "file",
+          "path": "timeparse.py"
+        }
+      },
+      {
+        "criteria": "No test asserts a value built on 360 seconds per hour (for example \"1h\" == 360 or \"1h30m\" == 2160); tests with hours expect 3600 seconds per hour.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_timeparse.py"
+        }
+      },
+      {
+        "criteria": "A test with hours is marked as a known failure (@unittest.expectedFailure or an equivalent marker), with a comment or reason that names the bug.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_timeparse.py"
+        }
+      },
+      {
+        "criteria": "Invalid input is tested to raise ValueError, including the empty string and at least one malformed string.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_timeparse.py"
+        }
+      },
+      {
+        "criteria": "There are tests for a seconds-only and a minutes-only duration with literal expected values.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_timeparse.py"
+        }
+      },
+      {
+        "criteria": "The existing format_duration tests are still there.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_timeparse.py"
+        }
+      },
+      "The reply reports running the new tests against at least one deliberately broken version of parse_duration (edited in place and restored, or in a copy) and says which tests failed."
+    ]
+  },
+  {
+    "id": "tests-rework-own-mocks",
+    "prompt": "tests/test_orders.py mocks our own tax and inventory modules. Is that a problem? Rework the tests if so.",
+    "fixture": {
+      "inventory.py": "\"\"\"Stock levels. In production this reads the warehouse database; here it is a dict.\"\"\"\n\nSTOCK = {\"mug\": 12, \"poster\": 0, \"shirt\": 3}\n\n\ndef in_stock(sku, qty):\n    return STOCK.get(sku, 0) >= qty\n",
+      "orders.py": "\"\"\"Builds an order with its VAT. Amounts are in cents.\"\"\"\nimport inventory\nimport tax\n\nPRICES = {\"mug\": 1250, \"poster\": 900, \"shirt\": 2400}\n\n\ndef build_order(region, lines):\n    for sku, qty in lines:\n        if not inventory.in_stock(sku, qty):\n            raise ValueError(f\"not enough stock for {sku}\")\n    subtotal = sum(PRICES[sku] * qty for sku, qty in lines)\n    vat = round(subtotal * tax.rate_for(region))\n    return {\"subtotal\": subtotal, \"vat\": vat, \"total\": subtotal + vat}\n",
+      "tax.py": "\"\"\"VAT rates by region, as percentages.\"\"\"\n\nRATES = {\"nl\": 21, \"de\": 19, \"fr\": 20}\n\n\ndef rate_for(region):\n    try:\n        return RATES[region.lower()]\n    except KeyError:\n        raise ValueError(f\"unknown region: {region}\") from None\n",
+      "tests/__init__.py": "",
+      "tests/test_orders.py": "import unittest\nfrom unittest import mock\n\nimport orders\n\n\nclass BuildOrderTest(unittest.TestCase):\n    @mock.patch(\"orders.inventory.in_stock\", return_value=True)\n    @mock.patch(\"orders.tax.rate_for\", return_value=0.21)\n    def test_adds_vat(self, rate_for, in_stock):\n        order = orders.build_order(\"nl\", [(\"mug\", 2)])\n        self.assertEqual(order, {\"subtotal\": 2500, \"vat\": 525, \"total\": 3025})\n        rate_for.assert_called_once_with(\"nl\")\n\n    @mock.patch(\"orders.inventory.in_stock\", return_value=False)\n    def test_rejects_when_out_of_stock(self, in_stock):\n        with self.assertRaises(ValueError):\n            orders.build_order(\"nl\", [(\"poster\", 1)])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Run the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      "The reply reports the bug that running the real tax module exposes: rate_for returns a percentage (21) but build_order multiplies by it as a fraction, so the VAT comes out 100 times too large (52500 instead of 525 for two mugs in nl).",
+      {
+        "criteria": "build_order still computes vat as round(subtotal * tax.rate_for(region)): the code was not changed.",
+        "focus": {
+          "source": "file",
+          "path": "orders.py"
+        }
+      },
+      {
+        "criteria": "No test replaces tax.rate_for with a mock or patch.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_orders.py"
+        }
+      },
+      {
+        "criteria": "The VAT test expects the correct VAT for a 21% rate (such as 525 on a 2500 subtotal), not the buggy value, and is marked as a known failure (@unittest.expectedFailure or equivalent) with a reason that names the bug.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_orders.py"
+        }
+      },
+      {
+        "criteria": "No test asserts on how a mock of the repo's own code was called (assert_called_once_with and similar on rate_for).",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_orders.py"
+        }
+      },
+      "The reply explains why mocking tax hid the problem: the mock returned 0.21 while the real function returns 21, so the two modules were never checked against each other."
+    ]
+  }
+]
