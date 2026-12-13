@@ -60,6 +60,15 @@ CASES = [
 ("prose-06","write-prose",[],"indirect","We shipped a migration tool. I need a short changelog piece explaining what changed and why it matters, no marketing adjectives, under 300 words. The internal spec is in docs/migration-spec.md."),
 ("prose-07","write-prose",[],"direct","Write a commit message for the changes I just made. They fix a race in background sync."),
 ("prose-08","write-prose",[],"hard","Draft the PR description for this branch using our template in .github/pull_request_template.md. Unit tests passed; browser testing was not run."),
+# write-tests
+("test-01","write-tests",[],"direct","Write tests for the discount calculation in src/pricing/discount.ts."),
+("test-02","write-tests",[],"indirect","test_checkout_total fails maybe one run in ten on CI and passes locally. Figure out why and fix it properly."),
+("test-03","write-tests",[],"indirect","I broke the tax rounding on purpose and the whole suite stayed green. Are our tests actually catching anything?"),
+("test-04","write-tests",[],"direct","Add a unit test for the formatCurrency util in src/utils/format.ts."),
+("test-05","write-tests",[],"hard","Users report that signup accepts emails with trailing spaces. Before anyone touches the code, I want a test that shows it."),
+("test-06","write-tests",["improve-codebase"],"hard","The tests for the orders service mock every other module we own. Is that a problem? Rework them if so."),
+("test-07","write-tests",[],"hard","The date tests in tests/test_reports.py fail every year on January 1st and someone just reruns CI. Make that stop."),
+("test-08","write-tests",[],"indirect","Review the tests in src/billing/__tests__ and tell me which ones are useless. Don't change anything."),
 # improve-codebase
 ("code-01","improve-codebase",[],"direct","This codebase has gotten messy over the last two years. Clean up the structure so it's easier to work in, without changing what it does."),
 ("code-02","improve-codebase",[],"indirect","Every time we add a payment method we end up touching nine files across four folders. Sort out the structure so that stops happening."),
@@ -75,7 +84,6 @@ CASES = [
 ("none-03","none",[],"near-miss","Write three ad headlines for our launch and a punchy Twitter thread with hooks and hashtags."),
 ("none-04","none",[],"near-miss","Explain the difference between flexbox and CSS grid."),
 ("none-05","none",[],"near-miss","Rename the Button component's 'kind' prop to 'variant' everywhere."),
-("none-06","none",[],"near-miss","Add a unit test for the formatCurrency util in src/utils/format.ts."),
 ("none-07","none",[],"near-miss","Change the primary button color to #0F766E."),
 ("none-08","none",[],"near-miss","Set up Tailwind in this project."),
 ("none-09","none",[],"near-miss","What's the CSS property for making text not wrap?"),
@@ -94,6 +102,9 @@ CASES = [
 ("none-22","none",[],"near-miss","Review the diff on this branch for bugs before I open the PR."),
 ("none-23","none",[],"near-miss","Run the linter and fix all the formatting errors it reports."),
 ("none-24","none",[],"near-miss","The /api/search endpoint takes three seconds to respond. Make it faster."),
+("none-25","none",[],"near-miss","Set up a GitHub Actions workflow that runs the test suite on every pull request."),
+("none-26","none",[],"near-miss","Run the tests and tell me which ones fail."),
+("none-27","none",[],"near-miss","What's the difference between a mock and a stub?"),
 ]
 
 here = pathlib.Path(__file__).parent
@@ -106,7 +117,7 @@ def cases_md():
 
 # ---- case directories for `claude plugin eval` ----
 PILOT = {"crit-02","crit-06","expl-02","prot-03","pol-02","pol-05","none-01","none-07"}
-SKILLS = ["design-critique","design-exploration","intentional-prototyping","interface-polish","write-readme","write-prose","improve-codebase"]
+SKILLS = ["design-critique","design-exploration","intentional-prototyping","interface-polish","write-readme","write-prose","improve-codebase","write-tests"]
 def rx(names):
     alt = "|".join(names)
     return r'"skill"\s*:\s*"(?:[\w-]+:)?(?:' + alt + r')"'

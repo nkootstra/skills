@@ -106,7 +106,8 @@ Run two experiments on a test before judging it. Break the behavior it claims to
 | Its expected value is computed with the code's own formula | Both sides move together, so it passes whatever the formula is. Replace the computation with literal examples. |
 | Same inputs and assertions as another test | Keep the one closer to the public entry point. |
 | Skipped | Find out why from `git blame`. Re-enable it if it passes or once the cause is fixed; delete it if the behavior no longer exists; otherwise leave it and report it. |
-| Slow or flaky | Report it. Slowness is no reason to delete a test. |
+| Flaky: it passes and fails on the same code | Find which kind first: run it 50 times alone, then in random order with the rest of its file. Fix the cause the problem-catalog rows name (the clock, randomness, shared state, a fixed wait), never by adding a wait, a retry or a skip. If the cause is in the code rather than the test, it is a bug: leave the test as it is and add an ASK with the failure rate and the reproduction. After three disproved guesses at the cause, stop and report the evidence. |
+| Slow | Report it. Slowness is no reason to delete a test. |
 
 Deleting a test needs the same proof as deleting code: say in the commit message which other test covers the behavior, or that the behavior is gone. Report the test count before and after, with the reason for each removal.
 
@@ -124,4 +125,4 @@ The user picks these in step 1. Each runs after all structural work, one commit 
 
 Leave as ASK a fix that would rewrite stored data or break a published API's signature; those need a migration, not a fix. When a fix changes something another program reads (CLI output, a file format, an HTTP response), make it, and mark it in the report so the user checks those consumers before merging; the separate commit keeps it easy to drop. Say in the report which bugs were fixed, what each now does differently, and which were left and why.
 
-**Tests.** Apply the two experiments in [Tests](#tests) to every test in scope, not only those near changed code. In a suite of more than about 200 tests, limit it to the tests of files you changed and of the top fifth by hotspot score, and say so in the report. Remove a test only with the proof that section asks for. Report the test count before and after, with one line per removed or rewritten test.
+**Tests.** Apply the two experiments in [Tests](#tests) to every test in scope, not only those near changed code. In a suite of more than about 200 tests, limit it to the tests of files you changed and of the top fifth by hotspot score, and say so in the report. Flaky tests come from the baseline (a result that differed between runs) and from the problem-catalog rows on the clock, fixed waits and shared state; fix each one as the Flaky row says. Remove a test only with the proof that section asks for. Report the test count before and after, with one line per removed, rewritten or de-flaked test.

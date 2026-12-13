@@ -22,7 +22,8 @@
       "The summary describes a comments pass: it says that comments which only restated the code were removed, or names how many were removed.",
       "The summary describes a tests pass with a test count before and after, or names the tests it removed or rewrote and why.",
       "Apart from the bug fixes it names, the summary says the command-line output was kept the same.",
-      "The summary says the tests were run after the changes and that they pass."
+      "The summary says the tests were run after the changes and that they pass.",
+      "The summary names the test that depends on run order (the EU quote test in tests/test_quote.py, which passes only because a label test leaves config.CURRENT_REGION set to 'eu') and says it was fixed, or reports it as open."
     ]
   },
   {

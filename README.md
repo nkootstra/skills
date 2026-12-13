@@ -5,7 +5,7 @@ Agent skills by Niels Kootstra. They are written primarily for Claude Code and w
 Skills are grouped into plugins by category:
 - **Design:** critiquing, exploring, prototyping and finishing interfaces.
 - **Writing:** prose with an argument and a voice, commit messages and PR descriptions, and READMEs built from what the repo contains.
-- **Engineering:** improving the structure of a codebase in small verified steps, ranked by evidence from git history.
+- **Engineering:** improving the structure of a codebase in small verified steps, ranked by evidence from git history, and writing tests that fail when the code breaks and pass reliably otherwise.
 
 Each skill is a short workflow plus reference files that the agent loads only when a step needs them. The skills trigger on their own when a request matches, and they can also be called by name.
 
@@ -159,18 +159,19 @@ Argument hint: `[path to the project, if not the current repo]`.
 
 ### Engineering skills
 
-Plugin: `engineering-skills`. One skill so far.
+Plugin: `engineering-skills`.
 
 | Skill | What it does | Use it when |
 |---|---|---|
 | [improve-codebase](skills/improve-codebase) | Finds what makes a codebase hard to change, ranks it with evidence from git history, and fixes it in small verified steps without changing behavior. | The code is a mess, every change touches many files, you want to pay down tech debt, or you want an audit that says what to refactor first. |
+| [write-tests](skills/write-tests) | Writes tests through the public entry point, proves each one fails when the code breaks, and fixes flaky or toothless tests at their cause. | You need tests for a feature or a bug, a test fails only sometimes or only in CI, or you suspect the suite stays green whatever the code does. |
 
 #### improve-codebase
 
 Quality is measured as what the next change costs. Structure changes and behavior changes never share a commit: anything that would alter behavior, a public interface, a data shape or a dependency is reported as a decision for you, and the run continues without it.
 
 The workflow:
-1. Set the mode: **audit** (a ledger and a ranked plan, no changes) or **improve** (carry the work through to a stop rule). In improve mode it asks once which optional passes to add: **comments** (remove comments that only restate the code), **tests** (remove tests that can't catch a bug, rewrite tests tied to internals) and **bug fixes** (each in its own commit, with a test that fails first). It skips the question when the request already says, when you're away, or in audit mode, and without an answer it runs none.
+1. Set the mode: **audit** (a ledger and a ranked plan, no changes) or **improve** (carry the work through to a stop rule). In improve mode it asks once which optional passes to add: **comments** (remove comments that only restate the code), **tests** (remove tests that can't catch a bug, rewrite tests tied to internals, fix flaky tests at their cause) and **bug fixes** (each in its own commit, with a test that fails first). It skips the question when the request already says, when you're away, or in audit mode, and without an answer it runs none.
 2. Record a baseline: tests, type check, lint, build. Areas no check covers are report-only until their behavior is pinned with tests.
 3. Map the codebase: a skeleton, the dependency edges, and from git the files that change most and the files that change together.
 4. Fill a ledger with five questions: where does a change land, what does this lean on, can the reader trust it, does each piece earn its place, will a break be noticed. Every entry needs evidence.
@@ -186,6 +187,27 @@ The workflow:
 | `safe-changes.md` | Before changing code. Pinning behavior with characterization tests, step sequences that stay green (move, expand-migrate-contract, merge duplicates, break a cycle), and the rules for comments and tests. |
 
 `effort: high`. Argument hint: `[area or concern to focus on, or 'audit' for a report only]`.
+
+#### write-tests
+
+A test earns its upkeep when it fails as soon as the behavior it names breaks and passes every time the behavior is intact. Coverage measures neither, so it never decides when the work is done. The skill never makes a red test go away by weakening it: no changed expected values, deleted or skipped tests, sleeps or retries.
+
+The workflow:
+1. Name the job: **write** tests (a bug report starts with a test that reproduces it), **fix** a failing or flaky test, or **judge** existing tests without changing them.
+2. Learn how the project tests: runner, CI command, conventions, existing fixtures. Run the area's tests first and record pre-existing failures.
+3. List the behaviors from the outside in: main path, edges, failures a caller would see. Stand-ins only for what lies outside the repo.
+4. Write one behavior per test, with literal expected values and fixed data: a set seed, a set clock, its own temp directory.
+5. Prove each test: break the code it covers and watch it fail, run it 20 times and in random order, rerun the suite.
+6. Report each test with the break that proved it, the commands with exit codes, and any bugs found. A bug in code you weren't asked to change is marked as a strict known failure and reported, not fixed silently.
+
+| Reference file | Loaded when |
+|---|---|
+| `test-design.md` | Choosing what to test, at which level, where stand-ins are allowed, and how to build test data. |
+| `flaky-tests.md` | A test fails only sometimes. How to measure the failure rate, a table of causes with how to confirm and fix each, and when to stop. |
+| `judging-tests.md` | Judging existing tests: four experiments and what each result means. |
+| `stacks.md` | Writing in a specific stack: pytest, Go, Vitest and Jest, Testing Library, Rust. |
+
+Argument hint: `[code or test to work on]`.
 
 ## Prerequisites
 
@@ -224,7 +246,7 @@ Add the marketplace once, then install the plugins you want:
 |---|---|
 | `design-skills` | design-critique, design-exploration, intentional-prototyping, interface-polish |
 | `writing-skills` | write-prose, write-readme |
-| `engineering-skills` | improve-codebase |
+| `engineering-skills` | improve-codebase, write-tests |
 
 The marketplace is `nkootstra-skills`. Plugin skills are namespaced, for example `/design-skills:design-critique`.
 
@@ -255,6 +277,8 @@ You don't need to name a skill; describe the task and the matching skill loads. 
 | "A new hire spent a day getting this running. Fix the docs." | write-readme |
 | "Every time we add a payment method we touch nine files. Sort out the structure." | improve-codebase |
 | "Do a code quality audit and tell me what to refactor first." | improve-codebase |
+| "This test fails one run in ten on CI. Find out why and fix it properly." | write-tests |
+| "Write tests for the discount calculation." | write-tests |
 
 Or call a skill directly, with a target:
 
@@ -314,7 +338,8 @@ This keeps the cost of having the skills installed small, while the detail is th
 │   ├── interface-polish/
 │   ├── write-prose/
 │   ├── write-readme/
-│   └── improve-codebase/
+│   ├── improve-codebase/
+│   └── write-tests/
 ├── evals/
 │   ├── triggering/
 │   │   ├── make_cases.py       source of truth for the cases; writes cases.md and the case folders
@@ -383,7 +408,7 @@ After editing a skill, run `/plugin marketplace update nkootstra-skills` and sta
 
 Two evals run on `claude plugin eval`:
 - **Triggering** checks which skill Claude loads for a prompt, for every skill.
-- **Quality** checks output against concrete claims, judged by a separate model. The writing skills and improve-codebase have it; for improve-codebase a script also measures behavior and structure on the repos the runs leave behind.
+- **Quality** checks output against concrete claims, judged by a separate model. The writing skills, improve-codebase and write-tests have it; for improve-codebase a script also measures behavior and structure on the repos the runs leave behind.
 
 ### What it tests
 
@@ -416,11 +441,11 @@ python3 evals/triggering/summarize.py evals/results/run.json
 |---|---|
 | `--tag triggering` | All cases. Use `--tag triggering-<skill-name>` for one skill's cases, `--tag triggering-none` for the near-misses, or `--case triggering-<id>` for one case. |
 | `--ablation none` | Skip the run without the plugin; the graders already cover "nothing loaded". |
-| `--max-cost-usd` | Hard spending cap. A full run cost about $18 on Opus 5.5 at 67 cases; expect about $22 at 80. |
+| `--max-cost-usd` | Hard spending cap. A full run cost about $18 on Opus 5.5 at 67 cases; expect about $22 at 80 and about $25 at 90. |
 | `-j 4` | Four cases in parallel. |
 | `--no-publish` | Keep the HTML report local. |
 
-Output of the latest full run (67 cases, design and writing). The 13 improve-codebase cases were run on their own with the near-misses: recall 16/16, precision 16/16, near-misses 48/48, $4.82.
+Output of the latest full run (67 cases, design and writing). The 13 improve-codebase cases were run on their own with the near-misses: recall 16/16, precision 16/16, near-misses 48/48, $4.82. The 8 write-tests cases were run with improve-codebase and the 26 near-misses: write-tests 16/16 recall and precision, improve-codebase still 16/16, near-misses 52/52, about $10.
 
 ```
 pass rate 100% over 134 runs (±0% 95% CI)
@@ -442,13 +467,13 @@ Any failures are listed below it, with the skill that loaded instead.
 
 - **Recall:** how often the skill loads on its own prompts. The target is 16/16 per skill.
 - **Precision:** how often a load was correct. The target is 100%.
-- **Negatives specificity:** near-miss runs where nothing loaded. The target is all of them (38/38 in that run; 48/48 with the current 24 near-misses).
+- **Negatives specificity:** near-miss runs where nothing loaded. The target is all of them (38/38 in that run; 52/52 with the current 26 near-misses).
 - **Timeouts and turn limits:** "Reached maximum number of turns" or a timeout on long prototyping runs isn't a failure by itself, because the skill has loaded by then and the graders still score.
 
 
 ### Quality
 
-Each quality case gives Claude a realistic task and checks the result claim by claim, with one LLM grader per claim. The writing skills and improve-codebase have quality cases.
+Each quality case gives Claude a realistic task and checks the result claim by claim, with one LLM grader per claim. The writing skills, improve-codebase and write-tests have quality cases.
 
 #### Writing skills
 
@@ -517,6 +542,26 @@ Latest run, 3 runs per case (Opus 5.5, Sonnet as judge, $37.39):
 In the all-passes case, the user opted into bug fixes. Two runs also fixed the report's list price, which was a cent off from dividing a rounded number, and named it. The audit's "claims no changes" check is noisy: it has failed when a reply mentions an experiment run in memory or a cache folder it cleaned up. `score.py` is the reliable signal there and has shown 0 files changed in every audit run. "Recorded outputs unchanged" covers those outputs only. On deskline, all runs left the store internals, the global clock and the unused CSV export in place, each with a stated reason. That is a choice the skill allows, not a miss.
 
 On claimbox, the version of the skill before the "keeping it fixed" and stand-in guidance left the test's stubs for the repo's own modules in place in 2 of 3 runs and named a check against regression in 0 of 3 summaries; with the guidance both are 3 of 3. The eval sandbox has no network, so runs cannot install TypeScript and never type-check claimbox; type-checking copies of the nine improved workspaces afterwards gave 0 errors.
+
+parcel's tests now include one that depends on run order: an EU quote test that sets no region and passes only because the last label test leaves the global `CURRENT_REGION` at `"eu"`. The all-passes case checks that the summary names it. In a rerun of that case with `--ablation with-without` (3 runs each, $8.37), the plugin scored 20/21 against 13/21 without. In all six workspaces `tests/test_quote.py` passes when run alone, but only because every run removed the global during the structural work. So the plant shows the end result, not the tests pass's flaky-test guidance on its own; a fixture with a flake that the structure doesn't touch would be needed for that. Without the plugin, 2 of 3 runs left an import cycle, and 2 of 3 changed two report outputs (72/74).
+
+#### write-tests
+
+Five cases, each a small Python repo tested with the standard library's `unittest`, with one problem planted for the skill's rules to catch:
+- **A judge job on a weak suite:** a test that only checks for `None`, a test that mocks the repo's own function, and an example with nothing to round, so rounding down passes unnoticed. The code and tests must stay unchanged.
+- **A flaky test:** a fixed `sleep` racing a background thread, failing about one run in three. The fix must wait on a signal, and the reply must give the failure rate before and the repeat runs after.
+- **A test that fails every January:** the test builds its expected label as `month - 1`. The fix needs literal dates, a controlled clock and a January case.
+- **Writing tests that find a bug:** `parse_duration` multiplies hours by 360. The tests must expect the right value, mark it as a known failure, and leave the code alone.
+- **Mocks of the repo's own module that hide a units bug:** the tax module returns 21 and the caller treats it as 0.21. The rework must run the real module, expose the bug and not fix it silently.
+
+```bash
+python3 evals/quality/make_cases.py
+claude plugin eval . --tag quality-write-tests --runs 3 --ablation with-without --model claude-opus-5-5 --judge-model sonnet \
+  --scaffold --allow-tools Write Edit Bash --trust-plugin --no-publish --threshold 0 --max-cost-usd 30 -j 4 \
+  --json evals/results/write-tests.json
+```
+
+Latest run, 3 runs per case (Opus 5.5, Sonnet as judge, about $14 for both arms): 97/99 checks with the plugin against 83/99 without. Both arms fix the flaky test and judge the weak suite well. The gap is in what to do when a test finds a bug and when to test the edge case nobody asked about. Without the plugin, 0 of 3 runs marked the hour bug or the VAT bug as a known failure, 0 of 3 left `orders.py` unfixed, and 0 of 3 added a January test. The two misses with the plugin: one run proposed rounding examples that can't tell the two roundings apart, and one didn't report a deliberate break for the duration tests. After the run, `judging-tests.md` gained a rule to check a suggested input against the correct and the broken code first; rerunning that case with the plugin gave 3/3 on the rounding examples.
 
 ## Versioning and releases
 
