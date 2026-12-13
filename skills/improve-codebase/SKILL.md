@@ -33,7 +33,7 @@ If the user named an area or concern, that is the scope; otherwise it is the who
 In improve mode, ask once which optional passes to add, as one multi-select question with these descriptions:
 
 - **Comments**: remove comments that restate the code or are commented-out code, and correct comments that contradict it.
-- **Tests**: remove tests that can't catch a bug and rewrite tests tied to internals, after all other work.
+- **Tests**: remove tests that can't catch a bug, rewrite tests tied to internals and fix flaky tests at their cause, after all other work.
 - **Bug fixes**: fix the bugs found along the way, each in its own commit with a test that fails before the fix.
 
 Run only the passes chosen. Don't ask in audit mode, when the request already names its passes (run those), or when the user wrote that they are away or not to ask. Ask before anything else, background sessions included: running in the background doesn't mean nobody is there, and the answer takes one click. Without an answer, or without a question tool to ask with, run none and say so in the report.
@@ -76,4 +76,4 @@ Report with the template in ledger.md; read it now if it is not in context, and 
 
 ## Companion skills
 
-This is the only skill in the engineering category so far, so there is nothing to hand off to.
+- **write-tests**: hand off when the request is about tests rather than structure: adding tests for a feature or a bug, fixing a flaky test, or judging whether a suite catches anything. Within a run, pinning behavior and the tests pass stay here.
