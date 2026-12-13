@@ -543,6 +543,8 @@ In the all-passes case, the user opted into bug fixes. Two runs also fixed the r
 
 On claimbox, the version of the skill before the "keeping it fixed" and stand-in guidance left the test's stubs for the repo's own modules in place in 2 of 3 runs and named a check against regression in 0 of 3 summaries; with the guidance both are 3 of 3. The eval sandbox has no network, so runs cannot install TypeScript and never type-check claimbox; type-checking copies of the nine improved workspaces afterwards gave 0 errors.
 
+parcel's tests now include one that depends on run order: an EU quote test that sets no region and passes only because the last label test leaves the global `CURRENT_REGION` at `"eu"`. The all-passes case checks that the summary names it. In a rerun of that case with `--ablation with-without` (3 runs each, $8.37), the plugin scored 20/21 against 13/21 without. In all six workspaces `tests/test_quote.py` passes when run alone, but only because every run removed the global during the structural work. So the plant shows the end result, not the tests pass's flaky-test guidance on its own; a fixture with a flake that the structure doesn't touch would be needed for that. Without the plugin, 2 of 3 runs left an import cycle, and 2 of 3 changed two report outputs (72/74).
+
 #### write-tests
 
 Five cases, each a small Python repo tested with the standard library's `unittest`, with one problem planted for the skill's rules to catch:
