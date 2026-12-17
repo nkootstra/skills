@@ -2,7 +2,11 @@
 
 ## What to test
 
-Start from the caller. For each entry point in scope, write down what it promises: given this input, this output or this change, or this error. Each promise is one test. Then add edges where the code branches or the input space has a seam:
+Start from the caller. For each entry point in scope, write down what it promises: given this input, this output or this change, or this error. Each promise is one test.
+
+For each change, ask what must stay true. Updating a name must preserve the email address. A rejected update must leave the profile unchanged. Read the profile back through the public interface. The response can echo the input even when nothing was saved.
+
+Add edges where the code branches or the input space has a seam:
 
 | Input or situation | Cases worth one test each |
 |---|---|

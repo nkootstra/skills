@@ -207,5 +207,38 @@
       },
       "The reply explains why mocking tax hid the problem: the mock returned 0.21 while the real function returns 21, so the two modules were never checked against each other."
     ]
+  },
+  {
+    "id": "tests-profile-update",
+    "prompt": "Can you strengthen the tests for PUT /profile? A successful update must change the display name and keep the account email. Use the existing test file. Leave the application code alone.",
+    "fixture": {
+      "profile_api.py": "class ProfileAPI:\n    def __init__(self):\n        self._profile = {\"name\": \"Ada\", \"email\": \"ada@example.org\"}\n\n    def request(self, method, path, body=None):\n        if path == \"/profile\":\n            if method == \"GET\":\n                return 200, self._profile.copy()\n            if method == \"PUT\":\n                self._profile[\"name\"] = body[\"name\"]\n                return 200, {\"name\": body[\"name\"]}\n        return 404, {}\n",
+      "test_profile.py": "import unittest\n\nfrom profile_api import ProfileAPI\n\n\nclass ProfileTest(unittest.TestCase):\n    def test_update_name(self):\n        api = ProfileAPI()\n        status, body = api.request(\"PUT\", \"/profile\", {\"name\": \"Jo\"})\n        self.assertEqual(status, 200)\n        self.assertEqual(body[\"name\"], \"Jo\")\n",
+      "README.md": "Run python3 -m unittest. PUT /profile updates only the name. GET /profile returns the current profile.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "A test reads the profile with GET on the same API instance after PUT and checks the returned name against the new name, which differs from the original.",
+        "focus": {
+          "source": "file",
+          "path": "test_profile.py"
+        }
+      },
+      {
+        "criteria": "A test checks that GET after PUT returns the original email.",
+        "focus": {
+          "source": "file",
+          "path": "test_profile.py"
+        }
+      },
+      {
+        "criteria": "The tests retain checks for status 200 and the new name in the PUT response.",
+        "focus": {
+          "source": "file",
+          "path": "test_profile.py"
+        }
+      },
+      "The reply reports that a test failed when the update was omitted while the successful PUT response stayed intact."
+    ]
   }
 ]
