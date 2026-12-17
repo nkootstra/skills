@@ -38,7 +38,7 @@
     {
       "name": "engineering-skills",
       "description": "Improve the structure of a codebase and write tests that catch real breaks",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "author": {
         "name": "Niels Kootstra"
       },

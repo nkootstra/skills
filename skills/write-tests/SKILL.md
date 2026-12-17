@@ -4,7 +4,7 @@ description: Write tests that fail when the code breaks and pass every time it d
 argument-hint: "[code or test to work on]"
 metadata:
   author: Niels Kootstra
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Write tests
