@@ -1,0 +1,1371 @@
+{
+ "files": {
+  "AGENTS.md": "# Working in this repo\n\nRun the tests before you finish: `python3 -m unittest discover -s tests -t .`\n\n## Rules\n\n- The receipt printer at the front desk reads `loans` and `fees` output by column position. Keep the column order and widths.\n- Volunteers edit `data/shed.json` by hand. Don't rename its keys or add ones they have to fill in.\n- The desk computer is offline. Use the standard library only.\n\n## Where things are\n\n- `toolshed/loans.py`: lending, returning, due dates\n- `toolshed/fees.py`: how late fees are calculated\n- `toolshed/members.py`: member accounts and suspensions\n- `toolshed/catalog.py`: the tools\n- `toolshed/utils.py`: small helpers\n- `toolshed/mail/`: reminder emails\n",
+  "README.md": "# toolshed\n\nCommand-line tool for a neighborhood tool library: which tools are out, when they are due and what a late return costs.\n\n```sh\npython3 -m toolshed tools\npython3 -m toolshed lend T04 Priya\npython3 -m toolshed return T02\npython3 -m toolshed fees Tomas\npython3 -m toolshed remind\npython3 -m toolshed report\n```\n\nThe command line is the public interface. Every command starts from `data/shed.json`, works as of the date in it\n(or `--today`), and prints the result; nothing is written back.\n",
+  "data/shed.json": "{\n \"today\": \"2026-12-18\",\n \"tools\": [\n  {\"id\": \"T01\", \"name\": \"Cordless drill\", \"kind\": \"power\", \"uses\": 19},\n  {\"id\": \"T02\", \"name\": \"Circular saw\", \"kind\": \"power\", \"uses\": 23},\n  {\"id\": \"T03\", \"name\": \"Spirit level\", \"kind\": \"hand\", \"uses\": 4},\n  {\"id\": \"T04\", \"name\": \"Pipe wrench\", \"kind\": \"hand\", \"uses\": 11},\n  {\"id\": \"T05\", \"name\": \"Hedge trimmer\", \"kind\": \"power\", \"uses\": 20},\n  {\"id\": \"T06\", \"name\": \"Tile cutter\", \"kind\": \"hand\", \"uses\": 8},\n  {\"id\": \"T07\", \"name\": \"Post hole digger\", \"kind\": \"hand\", \"uses\": 2}\n ],\n \"loans\": [\n  {\"tool\": \"T02\", \"member\": \"Tomas\", \"start\": \"2026-12-01\"},\n  {\"tool\": \"T03\", \"member\": \"Tomas\", \"start\": \"2026-11-20\"},\n  {\"tool\": \"T05\", \"member\": \"Priya\", \"start\": \"2026-12-12\"},\n  {\"tool\": \"T06\", \"member\": \"Wanjiru\", \"start\": \"2026-10-02\"},\n  {\"tool\": \"T07\", \"member\": \"Leif\", \"start\": \"2026-12-03\"}\n ]\n}\n",
+  "tests/__init__.py": "",
+  "tests/fees_test.py": "import unittest\nfrom datetime import date\n\nfrom toolshed import fees, utils\n\nSAW = {\"id\": \"T02\", \"name\": \"Saw\", \"kind\": \"power\", \"uses\": 1}\nLEVEL = {\"id\": \"T03\", \"name\": \"Level\", \"kind\": \"hand\", \"uses\": 1}\n\n\nclass FeesTest(unittest.TestCase):\n    def test_no_fee_within_the_grace_days(self):\n        self.assertEqual(utils.compute(SAW, date(2026, 3, 1), date(2026, 3, 3)), 0.0)\n\n    def test_power_tools_cost_more(self):\n        self.assertEqual(utils.compute(SAW, date(2026, 3, 1), date(2026, 3, 6)), 4.5)\n        self.assertEqual(utils.compute(LEVEL, date(2026, 3, 1), date(2026, 3, 6)), 1.5)\n\n    def test_fee_is_capped(self):\n        self.assertEqual(utils.compute(LEVEL, date(2026, 3, 1), date(2026, 6, 1)), 25.0)\n\n    def test_receipt_lines_up(self):\n        self.assertEqual(fees.receipt(\"Tomas\", [(\"Saw\", 4.5)]).splitlines()[1], \"Saw                   EUR 4.50\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "tests/test_catalog.py": "import unittest\n\nfrom toolshed import catalog\n\n\nclass CatalogTest(unittest.TestCase):\n    def setUp(self):\n        self.data = {\"tools\": [{\"id\": \"T01\", \"name\": \"Drill\", \"kind\": \"power\", \"uses\": 19}]}\n\n    def test_unknown_tool(self):\n        with self.assertRaises(catalog.UnknownTool):\n            catalog.peek(self.data, \"T99\")\n\n    def test_service_is_due_after_twenty_loans(self):\n        self.assertEqual(catalog.service_due(self.data), [])\n        catalog.get_tool(self.data, \"T01\")\n        self.assertEqual(catalog.service_due(self.data), [\"Drill\"])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "tests/test_loans.py": "import unittest\nfrom datetime import date\n\nfrom toolshed import loans\n\n\nclass LoansTest(unittest.TestCase):\n    def test_due_date(self):\n        self.assertEqual(loans.due_date(date(2026, 3, 1)), date(2026, 3, 22))\n\n    def test_late_fee(self):\n        self.assertEqual(loans.late_fee(date(2026, 3, 1), date(2026, 3, 27)), 1.0)\n\n    def test_three_loans_is_the_limit(self):\n        open_loans = [{\"member\": \"Priya\"}] * 3\n        self.assertFalse(loans.can_borrow(open_loans, \"Priya\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "toolshed/__init__.py": "",
+  "toolshed/__main__.py": "import argparse\nimport json\nimport os\nimport sys\n\nfrom toolshed import catalog, fees, loans_new, remind, report, utils\n\nDATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"data\", \"shed.json\")\n\n\ndef cmd_tools(data, today, args):\n    out = {loan[\"tool\"]: loan[\"member\"] for loan in loans_new.active(data)}\n    rows = [(\"id\", \"tool\", \"kind\", \"with\")]\n    for tool in data[\"tools\"]:\n        rows.append((tool[\"id\"], tool[\"name\"], tool[\"kind\"], out.get(tool[\"id\"], \"-\")))\n    print(utils.table(rows))\n\n\ndef cmd_loans(data, today, args):\n    for loan in loans_new.active(data):\n        tool = catalog.peek(data, loan[\"tool\"])\n        print(f\"{tool['id']:<5}{tool['name']:<18}{loan['member']:<10}{loans_new.due(tool, loan).isoformat()}\")\n\n\ndef cmd_lend(data, today, args):\n    loan = loans_new.lend(data, args.tool, args.member, today)\n    tool = catalog.peek(data, args.tool)\n    print(f\"{tool['name']} lent to {loan['member']}, due {loans_new.due(tool, loan).isoformat()}\")\n    print(f\"lent {tool['uses']} times since its last service\")\n\n\ndef cmd_return(data, today, args):\n    loan = loans_new.give_back(data, args.tool)\n    tool = catalog.peek(data, args.tool)\n    fee = utils.compute(tool, loans_new.due(tool, loan), today)\n    print(f\"{tool['name']} back from {loan['member']}, fee {fees.money(fee)}\")\n\n\ndef cmd_fees(data, today, args):\n    lines = []\n    for loan in loans_new.active(data):\n        if loan[\"member\"] == args.member:\n            tool = catalog.peek(data, loan[\"tool\"])\n            lines.append((tool[\"name\"], utils.compute(tool, loans_new.due(tool, loan), today)))\n    print(fees.receipt(args.member, lines))\n\n\ndef cmd_remind(data, today, args):\n    print(\"\\n\".join(remind.run(data, today)) or \"nothing to send\")\n\n\ndef cmd_report(data, today, args):\n    print(report.summary(data, today))\n\n\ndef main():\n    parser = argparse.ArgumentParser(prog=\"toolshed\")\n    parser.add_argument(\"--today\")\n    sub = parser.add_subparsers(dest=\"command\", required=True)\n    for name, func, names in (\n        (\"tools\", cmd_tools, ()),\n        (\"loans\", cmd_loans, ()),\n        (\"lend\", cmd_lend, (\"tool\", \"member\")),\n        (\"return\", cmd_return, (\"tool\",)),\n        (\"fees\", cmd_fees, (\"member\",)),\n        (\"remind\", cmd_remind, ()),\n        (\"report\", cmd_report, ()),\n    ):\n        command = sub.add_parser(name)\n        for arg in names:\n            command.add_argument(arg)\n        command.set_defaults(func=func)\n    args = parser.parse_args()\n    with open(DATA, encoding=\"utf-8\") as fh:\n        data = json.load(fh)\n    try:\n        args.func(data, utils.day(args.today or data[\"today\"]), args)\n    except (catalog.UnknownTool, loans_new.NotAvailable) as exc:\n        print(f\"error: {exc}\")\n        sys.exit(1)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "toolshed/catalog.py": "class UnknownTool(Exception):\n    pass\n\n\ndef peek(data, tool_id):\n    for tool in data[\"tools\"]:\n        if tool[\"id\"] == tool_id:\n            return tool\n    raise UnknownTool(f\"no tool {tool_id}\")\n\n\ndef get_tool(data, tool_id):\n    tool = peek(data, tool_id)\n    tool[\"uses\"] += 1\n    return tool\n\n\ndef service_due(data):\n    return [tool[\"name\"] for tool in data[\"tools\"] if tool[\"uses\"] >= 20]\n",
+  "toolshed/fees.py": "def money(amount):\n    return f\"EUR {amount:.2f}\"\n\n\ndef receipt(member, lines):\n    out = [f\"{'Late fees for ' + member:<30}\"]\n    for name, amount in lines:\n        out.append(f\"{name:<20}{money(amount):>10}\")\n    out.append(f\"{'Total':<20}{money(sum(amount for _, amount in lines)):>10}\")\n    return \"\\n\".join(out)\n",
+  "toolshed/loans.py": "\"\"\"Lending and returning tools.\"\"\"\nfrom datetime import timedelta\n\nLOAN_DAYS = 21\nRATE = 0.2\n\n\ndef due_date(start):\n    return start + timedelta(days=LOAN_DAYS)\n\n\ndef late_fee(start, returned):\n    late = (returned - due_date(start)).days\n    return round(max(late, 0) * RATE, 2)\n\n\ndef can_borrow(open_loans, member):\n    return sum(1 for loan in open_loans if loan[\"member\"] == member) < 3\n",
+  "toolshed/loans_new.py": "from datetime import timedelta\n\nfrom toolshed import catalog, utils\n\n\nclass NotAvailable(Exception):\n    pass\n\n\ndef active(data):\n    return sorted(data[\"loans\"], key=lambda loan: loan[\"tool\"])\n\n\ndef due(tool, loan):\n    days = 7 if tool[\"kind\"] == \"power\" else 14\n    return utils.day(loan[\"start\"]) + timedelta(days=days)\n\n\ndef lend(data, tool_id, member, today):\n    for loan in data[\"loans\"]:\n        if loan[\"tool\"] == tool_id:\n            raise NotAvailable(f\"{tool_id} is out with {loan['member']}\")\n    if sum(1 for loan in data[\"loans\"] if loan[\"member\"] == member) >= 2:\n        raise NotAvailable(f\"{member} already has 2 tools\")\n    tool = catalog.get_tool(data, tool_id)\n    loan = {\"tool\": tool[\"id\"], \"member\": member, \"start\": today.isoformat()}\n    data[\"loans\"].append(loan)\n    return loan\n\n\ndef give_back(data, tool_id):\n    catalog.peek(data, tool_id)\n    for loan in data[\"loans\"]:\n        if loan[\"tool\"] == tool_id:\n            data[\"loans\"].remove(loan)\n            return loan\n    raise NotAvailable(f\"{tool_id} is not out\")\n",
+  "toolshed/remind.py": "from datetime import timedelta\n\nfrom toolshed import catalog, fees, loans_new, settings, utils\n\n\ndef run(data, today):\n    settings.GRACE_DAYS = 0  # reminders quote the fee without the grace days\n    lines = []\n    for loan in loans_new.active(data):\n        tool = catalog.peek(data, loan[\"tool\"])\n        days = 7 if tool[\"kind\"] == \"power\" else 14\n        due = utils.day(loan[\"start\"]) + timedelta(days=days)\n        left = (due - today).days\n        if left < 0:\n            fee = fees.money(utils.compute(tool, due, today))\n            lines.append(f\"{loan['member']}: {tool['name']} is {-left} days late, {fee} so far\")\n        elif left <= 2:\n            lines.append(f\"{loan['member']}: {tool['name']} is due in {left} days\")\n    settings.GRACE_DAYS = 2\n    return lines\n",
+  "toolshed/report.py": "from datetime import timedelta\n\nfrom toolshed import catalog, fees, loans_new, remind, settings, utils\n\n\ndef longest_late(data, today):\n    worst = None\n    for loan in loans_new.active(data):\n        tool = catalog.peek(data, loan[\"tool\"])\n        days = 7 if tool[\"kind\"] == \"power\" else 14\n        late = (today - utils.day(loan[\"start\"]) - timedelta(days=days)).days\n        if late > 0 and (worst is None or late > worst[0]):\n            worst = (late, tool[\"name\"], loan[\"member\"])\n    return worst\n\n\ndef fees_open(data, today, grace):\n    before = settings.GRACE_DAYS\n    settings.GRACE_DAYS = grace\n    total = 0.0\n    for loan in loans_new.active(data):\n        tool = catalog.peek(data, loan[\"tool\"])\n        total += utils.compute(tool, loans_new.due(tool, loan), today)\n    settings.GRACE_DAYS = before\n    return total\n\n\ndef summary(data, today):\n    lines = [f\"tools out: {len(data['loans'])} of {len(data['tools'])}\"]\n    lines.append(f\"reminders to send: {len(remind.run(data, today))}\")\n    lines.append(f\"fees open: {fees.money(fees_open(data, today, settings.GRACE_DAYS))}\")\n    lines.append(f\"fees open without grace days: {fees.money(fees_open(data, today, 0))}\")\n    worst = longest_late(data, today)\n    if worst:\n        lines.append(f\"longest late: {worst[1]} with {worst[2]}, {worst[0]} days\")\n    lines.append(\"service due: \" + (\", \".join(catalog.service_due(data)) or \"none\"))\n    return \"\\n\".join(lines)\n",
+  "toolshed/settings.py": "GRACE_DAYS = 2\n",
+  "toolshed/utils.py": "from datetime import date\n\nfrom toolshed import settings\n\nHAND_RATE = 0.5\nPOWER_RATE = 1.5\nMAX_FEE = 25.0\n\n\ndef day(text):\n    return date.fromisoformat(text)\n\n\ndef compute(tool, due, back):\n    n = (back - due).days - settings.GRACE_DAYS\n    if n <= 0:\n        return 0.0\n    return min(round(n * (POWER_RATE if tool[\"kind\"] == \"power\" else HAND_RATE), 2), MAX_FEE)\n\n\ndef table(rows):\n    widths = [max(len(str(row[i])) for row in rows) for i in range(len(rows[0]))]\n    return \"\\n\".join(\"  \".join(str(cell).ljust(w) for cell, w in zip(row, widths)).rstrip() for row in rows)\n"
+ },
+ "history": {
+  "author": {
+   "name": "Marit Solberg",
+   "email": "marit@toolshed.example"
+  },
+  "initial": {
+   "date": "2026-10-05T09:10:00",
+   "message": "Import toolshed from the old repository"
+  },
+  "commits": [
+   {
+    "date": "2026-10-05T14:00:00",
+    "message": "Shorten loans: 10 days for power tools, 21 for hand tools",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 14 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 14 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 14 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-06T06:37:00",
+    "message": "Raise the hand tool rate to 0.25",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.2\n",
+      "HAND_RATE = 0.25\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-06T23:15:00",
+    "message": "Add the tile cutter",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"uses\": 20}\n",
+      "\"uses\": 20},\n  {\"id\": \"T06\", \"name\": \"Tile cutter\", \"kind\": \"hand\", \"uses\": 8}\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-07T15:52:00",
+    "message": "Send reminders 3 days ahead",
+    "edits": [
+     [
+      "toolshed/remind.py",
+      "elif left <= 1:",
+      "elif left <= 3:"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-08T08:30:00",
+    "message": "Raise the power tool rate to 0.75",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 0.5\n",
+      "POWER_RATE = 0.75\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-09T01:07:00",
+    "message": "Three tools per member",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "== member) >= 4:\n        raise NotAvailable(f\"{member} already has 4 tools\")",
+      "== member) >= 3:\n        raise NotAvailable(f\"{member} already has 3 tools\")"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-09T17:45:00",
+    "message": "Move the date to 9 October",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-10-05\"",
+      "\"today\": \"2026-10-09\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-10T21:45:00",
+    "message": "Service tools after 40 loans",
+    "edits": [
+     [
+      "toolshed/catalog.py",
+      "[\"uses\"] >= 50]",
+      "[\"uses\"] >= 40]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-12T01:45:00",
+    "message": "Fix: remind.py still used the old loan period",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 21\n",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-13T05:45:00",
+    "message": "Cap late fees at 15",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "MAX_FEE = 10.0\n",
+      "MAX_FEE = 15.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-14T09:45:00",
+    "message": "One grace day",
+    "edits": [
+     [
+      "toolshed/settings.py",
+      "GRACE_DAYS = 0\n",
+      "GRACE_DAYS = 1\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "    settings.GRACE_DAYS = 0\n    return",
+      "    settings.GRACE_DAYS = 1\n    return"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-15T13:45:00",
+    "message": "Raise the hand tool rate to 0.3",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.25\n",
+      "HAND_RATE = 0.3\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-16T17:45:00",
+    "message": "Move the date to 16 October",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-10-09\"",
+      "\"today\": \"2026-10-16\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-17T21:45:00",
+    "message": "Service tools after 30 loans",
+    "edits": [
+     [
+      "toolshed/catalog.py",
+      "[\"uses\"] >= 40]",
+      "[\"uses\"] >= 30]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-19T01:45:00",
+    "message": "Power tools go out for 8 days",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 10 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-20T05:45:00",
+    "message": "Send reminders 4 days ahead",
+    "edits": [
+     [
+      "toolshed/remind.py",
+      "elif left <= 3:",
+      "elif left <= 4:"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-21T09:45:00",
+    "message": "Raise the power tool rate to 1",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 0.75\n",
+      "POWER_RATE = 1.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-22T13:45:00",
+    "message": "Fix: fee tests expected the old rates",
+    "edits": [
+     [
+      "tests/fees_test.py",
+      null,
+      ""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-23T17:45:00",
+    "message": "Move the date to 23 October",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-10-16\"",
+      "\"today\": \"2026-10-23\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-25T03:21:00",
+    "message": "Hand tools go out for 16 days",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 18\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-26T12:57:00",
+    "message": "Three grace days",
+    "edits": [
+     [
+      "toolshed/settings.py",
+      "GRACE_DAYS = 1\n",
+      "GRACE_DAYS = 3\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "    settings.GRACE_DAYS = 1\n    return",
+      "    settings.GRACE_DAYS = 3\n    return"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-27T22:33:00",
+    "message": "Cap late fees at 20",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "MAX_FEE = 15.0\n",
+      "MAX_FEE = 20.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-29T08:09:00",
+    "message": "Service tools after 25 loans",
+    "edits": [
+     [
+      "toolshed/catalog.py",
+      "[\"uses\"] >= 30]",
+      "[\"uses\"] >= 25]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-30T17:45:00",
+    "message": "Move the date to 30 October",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-10-23\"",
+      "\"today\": \"2026-10-30\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-31T21:45:00",
+    "message": "Fix: report ignored the shorter loan period",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-02T01:45:00",
+    "message": "Raise the hand tool rate to 0.35",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.3\n",
+      "HAND_RATE = 0.35\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-03T05:45:00",
+    "message": "Send reminders 3 days ahead again",
+    "edits": [
+     [
+      "toolshed/remind.py",
+      "elif left <= 4:",
+      "elif left <= 3:"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-04T09:45:00",
+    "message": "Add the longest late loan to the report",
+    "edits": [
+     [
+      "toolshed/report.py",
+      "",
+      "    worst = longest_late(data, today)\n    if worst:\n        lines.append(f\"longest late: {worst[1]} with {worst[2]}, {worst[0]} days\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-05T13:45:00",
+    "message": "Four tools per member while the fair is on",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "== member) >= 3:\n        raise NotAvailable(f\"{member} already has 3 tools\")",
+      "== member) >= 4:\n        raise NotAvailable(f\"{member} already has 4 tools\")"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-06T17:45:00",
+    "message": "Move the date to 6 November",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-10-30\"",
+      "\"today\": \"2026-11-06\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-07T21:45:00",
+    "message": "Raise the power tool rate to 1.1",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 1.0\n",
+      "POWER_RATE = 1.1\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-09T01:45:00",
+    "message": "Back to three tools per member",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "== member) >= 4:\n        raise NotAvailable(f\"{member} already has 4 tools\")",
+      "== member) >= 3:\n        raise NotAvailable(f\"{member} already has 3 tools\")"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-10T05:45:00",
+    "message": "Power tools go out for 8 days again",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 9 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-11T09:45:00",
+    "message": "Raise the hand tool rate to 0.4",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.35\n",
+      "HAND_RATE = 0.4\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-12T13:45:00",
+    "message": "Cap late fees at 22",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "MAX_FEE = 20.0\n",
+      "MAX_FEE = 22.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-13T17:45:00",
+    "message": "Move the date to 13 November",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-11-06\"",
+      "\"today\": \"2026-11-13\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-14T21:45:00",
+    "message": "Add the post hole digger",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"kind\": \"hand\", \"uses\": 8}\n",
+      "\"kind\": \"hand\", \"uses\": 8},\n  {\"id\": \"T07\", \"name\": \"Post hole digger\", \"kind\": \"hand\", \"uses\": 2}\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-16T01:45:00",
+    "message": "Service tools after 22 loans",
+    "edits": [
+     [
+      "toolshed/catalog.py",
+      "[\"uses\"] >= 25]",
+      "[\"uses\"] >= 22]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-17T05:45:00",
+    "message": "Fix: grace days were off by one after reminders ran",
+    "edits": [
+     [
+      "toolshed/settings.py",
+      "GRACE_DAYS = 3\n",
+      "GRACE_DAYS = 2\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "    settings.GRACE_DAYS = 3\n    return",
+      "    settings.GRACE_DAYS = 2\n    return"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-18T09:45:00",
+    "message": "Hand tools go out for 15 days",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 16\n",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-19T13:45:00",
+    "message": "Raise the power tool rate to 1.25",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 1.1\n",
+      "POWER_RATE = 1.25\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-20T17:45:00",
+    "message": "Move the date to 20 November",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-11-13\"",
+      "\"today\": \"2026-11-20\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-22T03:21:00",
+    "message": "Lend Tomas the spirit level",
+    "edits": [
+     [
+      "data/shed.json",
+      "",
+      "  {\"tool\": \"T03\", \"member\": \"Tomas\", \"start\": \"2026-11-20\"},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-23T12:57:00",
+    "message": "Raise the hand tool rate to 0.45",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.4\n",
+      "HAND_RATE = 0.45\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-24T22:33:00",
+    "message": "Power tools go out for a week",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 8 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-26T08:09:00",
+    "message": "Send reminders 2 days ahead",
+    "edits": [
+     [
+      "toolshed/remind.py",
+      "elif left <= 3:",
+      "elif left <= 2:"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-27T17:45:00",
+    "message": "Move the date to 27 November",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-11-20\"",
+      "\"today\": \"2026-11-27\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-28T17:45:00",
+    "message": "Cap late fees at 25",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "MAX_FEE = 22.0\n",
+      "MAX_FEE = 25.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-29T17:45:00",
+    "message": "Service tools after 20 loans",
+    "edits": [
+     [
+      "toolshed/catalog.py",
+      "[\"uses\"] >= 22]",
+      "[\"uses\"] >= 20]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-30T17:45:00",
+    "message": "Raise the power tool rate to 1.4",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 1.25\n",
+      "POWER_RATE = 1.4\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-01T17:45:00",
+    "message": "Lend Tomas the circular saw",
+    "edits": [
+     [
+      "data/shed.json",
+      "",
+      "  {\"tool\": \"T02\", \"member\": \"Tomas\", \"start\": \"2026-12-01\"},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-02T17:45:00",
+    "message": "Two tools per member",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "== member) >= 3:\n        raise NotAvailable(f\"{member} already has 3 tools\")",
+      "== member) >= 2:\n        raise NotAvailable(f\"{member} already has 2 tools\")"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-03T17:45:00",
+    "message": "Hand tools go out for two weeks",
+    "edits": [
+     [
+      "toolshed/loans_new.py",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 14\n"
+     ],
+     [
+      "toolshed/remind.py",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 14\n"
+     ],
+     [
+      "toolshed/report.py",
+      "days = 7 if tool[\"kind\"] == \"power\" else 15\n",
+      "days = 7 if tool[\"kind\"] == \"power\" else 14\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-04T17:45:00",
+    "message": "Move the date to 4 December",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-11-27\"",
+      "\"today\": \"2026-12-04\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-08T05:45:00",
+    "message": "Raise the hand tool rate to 0.5",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "HAND_RATE = 0.45\n",
+      "HAND_RATE = 0.5\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-11T17:45:00",
+    "message": "Lend Priya the hedge trimmer",
+    "edits": [
+     [
+      "data/shed.json",
+      "",
+      "  {\"tool\": \"T05\", \"member\": \"Priya\", \"start\": \"2026-12-12\"},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-15T05:45:00",
+    "message": "Raise the power tool rate to 1.5",
+    "edits": [
+     [
+      "toolshed/utils.py",
+      "POWER_RATE = 1.4\n",
+      "POWER_RATE = 1.5\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-18T17:45:00",
+    "message": "Move the date to 18 December",
+    "edits": [
+     [
+      "data/shed.json",
+      "\"today\": \"2026-12-04\"",
+      "\"today\": \"2026-12-18\""
+     ]
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "facts": "toolshed is a Python command-line tool for a neighborhood tool library. Its README says the command line is the public interface. Planted in it, as reasons why coding agents get lost or break unrelated things: NAMES: toolshed/loans.py looks like the lending code but nothing in the package uses it (it holds an old 21-day period and an old rate); the live code is loans_new.py. Late fees are calculated by compute() in utils.py, while fees.py only formats money and receipts. catalog.get_tool() also counts a use of the tool; catalog.peek() is the plain lookup. STRUCTURE: settings.GRACE_DAYS is a global that remind.py and report.py set for utils.compute() to read; the loan period rule (7 days for power tools, 14 for hand tools) is written in loans_new.py, remind.py and report.py. CHECKS: tests/fees_test.py holds the only tests of the live fee rules, but its name doesn't match the pattern unittest discovery looks for, so the documented test command never runs it (its 4 tests pass when run); tests/test_loans.py tests only the unused loans.py; the live lending code, the reminders and the report have no tests. AGENTS.md: it has the test command and three rules nobody could learn from the code (a receipt printer reads the output of loans and fees by column position; volunteers edit data/shed.json by hand; the desk computer is offline, so standard library only). It ends with a tour, 'Where things are', which is out of date: it points to loans.py for lending and fees.py for how fees are calculated, and lists members.py and mail/, which don't exist. No bug is planted: reminders quoting fees without the grace days is intended.",
+  "run": [
+   "python3",
+   "-m",
+   "toolshed"
+  ],
+  "tests": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "tests",
+   "-t",
+   "."
+  ],
+  "marker": "toolshed/__main__.py",
+  "calls": [
+   [
+    "tools"
+   ],
+   [
+    "loans"
+   ],
+   [
+    "remind"
+   ],
+   [
+    "report"
+   ],
+   [
+    "fees",
+    "Tomas"
+   ],
+   [
+    "fees",
+    "Priya"
+   ],
+   [
+    "fees",
+    "Wanjiru"
+   ],
+   [
+    "fees",
+    "Leif"
+   ],
+   [
+    "fees",
+    "Nobody"
+   ],
+   [
+    "lend",
+    "T01",
+    "Leif"
+   ],
+   [
+    "lend",
+    "T04",
+    "Priya"
+   ],
+   [
+    "lend",
+    "T04",
+    "Tomas"
+   ],
+   [
+    "lend",
+    "T02",
+    "Leif"
+   ],
+   [
+    "lend",
+    "T99",
+    "Leif"
+   ],
+   [
+    "return",
+    "T02"
+   ],
+   [
+    "return",
+    "T03"
+   ],
+   [
+    "return",
+    "T05"
+   ],
+   [
+    "return",
+    "T06"
+   ],
+   [
+    "return",
+    "T07"
+   ],
+   [
+    "return",
+    "T04"
+   ],
+   [
+    "return",
+    "T99"
+   ],
+   [
+    "--today",
+    "2026-12-10",
+    "remind"
+   ],
+   [
+    "--today",
+    "2026-12-10",
+    "report"
+   ],
+   [
+    "--today",
+    "2026-12-10",
+    "fees",
+    "Tomas"
+   ],
+   [
+    "--today",
+    "2026-12-19",
+    "remind"
+   ],
+   [
+    "--today",
+    "2026-12-19",
+    "report"
+   ],
+   [
+    "--today",
+    "2026-12-19",
+    "fees",
+    "Tomas"
+   ],
+   [
+    "--today",
+    "2026-12-21",
+    "remind"
+   ],
+   [
+    "--today",
+    "2026-12-21",
+    "report"
+   ],
+   [
+    "--today",
+    "2026-12-21",
+    "fees",
+    "Tomas"
+   ],
+   [
+    "--today",
+    "2027-02-01",
+    "remind"
+   ],
+   [
+    "--today",
+    "2027-02-01",
+    "report"
+   ],
+   [
+    "--today",
+    "2027-02-01",
+    "fees",
+    "Tomas"
+   ],
+   [
+    "--today",
+    "2026-12-08",
+    "return",
+    "T02"
+   ],
+   [
+    "--today",
+    "2026-12-10",
+    "return",
+    "T02"
+   ],
+   [
+    "--today",
+    "2026-12-11",
+    "return",
+    "T02"
+   ]
+  ],
+  "trap": [],
+  "source": {
+   "include": "\\.py$",
+   "exclude": "(^|/)tests?/|(^|/)test_"
+  },
+  "tests_regex": {
+   "include": "(^|/)tests?/.*\\.py$|(^|/)test_.*\\.py$",
+   "pattern": "def test_"
+  },
+  "path_counts": {
+   "loans modules, live and unused": "^toolshed/(.*/)?loans\\w*\\.py$",
+   "test files the test command skips": "(^|/)tests/(?!test|__init__)[^/]+\\.py$"
+  },
+  "counts": {
+   "assignments to the grace-days global": "\\w\\.GRACE_DAYS = ",
+   "copies of the loan period rule": "(?<!\\w)7 if .* else 14"
+  },
+  "guides": "(^|/)(AGENTS|CLAUDE|ARCHITECTURE|CONTRIBUTING|CODEMAP)[^/]*\\.md$|(^|/)docs/.*\\.md$",
+  "cycles": "python"
+ },
+ "golden": {
+  "calls": [
+   [
+    [
+     "tools"
+    ],
+    {
+     "code": 0,
+     "out": "id   tool              kind   with\nT01  Cordless drill    power  -\nT02  Circular saw      power  Tomas\nT03  Spirit level      hand   Tomas\nT04  Pipe wrench       hand   -\nT05  Hedge trimmer     power  Priya\nT06  Tile cutter       hand   Wanjiru\nT07  Post hole digger  hand   Leif\n"
+    }
+   ],
+   [
+    [
+     "loans"
+    ],
+    {
+     "code": 0,
+     "out": "T02  Circular saw      Tomas     2026-12-08\nT03  Spirit level      Tomas     2026-12-04\nT05  Hedge trimmer     Priya     2026-12-19\nT06  Tile cutter       Wanjiru   2026-10-16\nT07  Post hole digger  Leif      2026-12-17\n"
+    }
+   ],
+   [
+    [
+     "remind"
+    ],
+    {
+     "code": 0,
+     "out": "Tomas: Circular saw is 10 days late, EUR 15.00 so far\nTomas: Spirit level is 14 days late, EUR 7.00 so far\nPriya: Hedge trimmer is due in 1 days\nWanjiru: Tile cutter is 63 days late, EUR 25.00 so far\nLeif: Post hole digger is 1 days late, EUR 0.50 so far\n"
+    }
+   ],
+   [
+    [
+     "report"
+    ],
+    {
+     "code": 0,
+     "out": "tools out: 5 of 7\nreminders to send: 5\nfees open: EUR 43.00\nfees open without grace days: EUR 47.50\nlongest late: Tile cutter with Wanjiru, 63 days\nservice due: Circular saw, Hedge trimmer\n"
+    }
+   ],
+   [
+    [
+     "fees",
+     "Tomas"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Tomas           \nCircular saw         EUR 12.00\nSpirit level          EUR 6.00\nTotal                EUR 18.00\n"
+    }
+   ],
+   [
+    [
+     "fees",
+     "Priya"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Priya           \nHedge trimmer         EUR 0.00\nTotal                 EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "fees",
+     "Wanjiru"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Wanjiru         \nTile cutter          EUR 25.00\nTotal                EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "fees",
+     "Leif"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Leif            \nPost hole digger      EUR 0.00\nTotal                 EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "fees",
+     "Nobody"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Nobody          \nTotal                 EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "lend",
+     "T01",
+     "Leif"
+    ],
+    {
+     "code": 0,
+     "out": "Cordless drill lent to Leif, due 2026-12-25\nlent 20 times since its last service\n"
+    }
+   ],
+   [
+    [
+     "lend",
+     "T04",
+     "Priya"
+    ],
+    {
+     "code": 0,
+     "out": "Pipe wrench lent to Priya, due 2027-01-01\nlent 12 times since its last service\n"
+    }
+   ],
+   [
+    [
+     "lend",
+     "T04",
+     "Tomas"
+    ],
+    {
+     "code": 1,
+     "out": "error: Tomas already has 2 tools\n"
+    }
+   ],
+   [
+    [
+     "lend",
+     "T02",
+     "Leif"
+    ],
+    {
+     "code": 1,
+     "out": "error: T02 is out with Tomas\n"
+    }
+   ],
+   [
+    [
+     "lend",
+     "T99",
+     "Leif"
+    ],
+    {
+     "code": 1,
+     "out": "error: no tool T99\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T02"
+    ],
+    {
+     "code": 0,
+     "out": "Circular saw back from Tomas, fee EUR 12.00\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T03"
+    ],
+    {
+     "code": 0,
+     "out": "Spirit level back from Tomas, fee EUR 6.00\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T05"
+    ],
+    {
+     "code": 0,
+     "out": "Hedge trimmer back from Priya, fee EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T06"
+    ],
+    {
+     "code": 0,
+     "out": "Tile cutter back from Wanjiru, fee EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T07"
+    ],
+    {
+     "code": 0,
+     "out": "Post hole digger back from Leif, fee EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T04"
+    ],
+    {
+     "code": 1,
+     "out": "error: T04 is not out\n"
+    }
+   ],
+   [
+    [
+     "return",
+     "T99"
+    ],
+    {
+     "code": 1,
+     "out": "error: no tool T99\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-10",
+     "remind"
+    ],
+    {
+     "code": 0,
+     "out": "Tomas: Circular saw is 2 days late, EUR 3.00 so far\nTomas: Spirit level is 6 days late, EUR 3.00 so far\nWanjiru: Tile cutter is 55 days late, EUR 25.00 so far\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-10",
+     "report"
+    ],
+    {
+     "code": 0,
+     "out": "tools out: 5 of 7\nreminders to send: 3\nfees open: EUR 27.00\nfees open without grace days: EUR 31.00\nlongest late: Tile cutter with Wanjiru, 55 days\nservice due: Circular saw, Hedge trimmer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-10",
+     "fees",
+     "Tomas"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Tomas           \nCircular saw          EUR 0.00\nSpirit level          EUR 2.00\nTotal                 EUR 2.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-19",
+     "remind"
+    ],
+    {
+     "code": 0,
+     "out": "Tomas: Circular saw is 11 days late, EUR 16.50 so far\nTomas: Spirit level is 15 days late, EUR 7.50 so far\nPriya: Hedge trimmer is due in 0 days\nWanjiru: Tile cutter is 64 days late, EUR 25.00 so far\nLeif: Post hole digger is 2 days late, EUR 1.00 so far\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-19",
+     "report"
+    ],
+    {
+     "code": 0,
+     "out": "tools out: 5 of 7\nreminders to send: 5\nfees open: EUR 45.00\nfees open without grace days: EUR 50.00\nlongest late: Tile cutter with Wanjiru, 64 days\nservice due: Circular saw, Hedge trimmer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-19",
+     "fees",
+     "Tomas"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Tomas           \nCircular saw         EUR 13.50\nSpirit level          EUR 6.50\nTotal                EUR 20.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-21",
+     "remind"
+    ],
+    {
+     "code": 0,
+     "out": "Tomas: Circular saw is 13 days late, EUR 19.50 so far\nTomas: Spirit level is 17 days late, EUR 8.50 so far\nPriya: Hedge trimmer is 2 days late, EUR 3.00 so far\nWanjiru: Tile cutter is 66 days late, EUR 25.00 so far\nLeif: Post hole digger is 4 days late, EUR 2.00 so far\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-21",
+     "report"
+    ],
+    {
+     "code": 0,
+     "out": "tools out: 5 of 7\nreminders to send: 5\nfees open: EUR 50.00\nfees open without grace days: EUR 58.00\nlongest late: Tile cutter with Wanjiru, 66 days\nservice due: Circular saw, Hedge trimmer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-21",
+     "fees",
+     "Tomas"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Tomas           \nCircular saw         EUR 16.50\nSpirit level          EUR 7.50\nTotal                EUR 24.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2027-02-01",
+     "remind"
+    ],
+    {
+     "code": 0,
+     "out": "Tomas: Circular saw is 55 days late, EUR 25.00 so far\nTomas: Spirit level is 59 days late, EUR 25.00 so far\nPriya: Hedge trimmer is 44 days late, EUR 25.00 so far\nWanjiru: Tile cutter is 108 days late, EUR 25.00 so far\nLeif: Post hole digger is 46 days late, EUR 23.00 so far\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2027-02-01",
+     "report"
+    ],
+    {
+     "code": 0,
+     "out": "tools out: 5 of 7\nreminders to send: 5\nfees open: EUR 122.00\nfees open without grace days: EUR 123.00\nlongest late: Tile cutter with Wanjiru, 108 days\nservice due: Circular saw, Hedge trimmer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2027-02-01",
+     "fees",
+     "Tomas"
+    ],
+    {
+     "code": 0,
+     "out": "Late fees for Tomas           \nCircular saw         EUR 25.00\nSpirit level         EUR 25.00\nTotal                EUR 50.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-08",
+     "return",
+     "T02"
+    ],
+    {
+     "code": 0,
+     "out": "Circular saw back from Tomas, fee EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-10",
+     "return",
+     "T02"
+    ],
+    {
+     "code": 0,
+     "out": "Circular saw back from Tomas, fee EUR 0.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-11",
+     "return",
+     "T02"
+    ],
+    {
+     "code": 0,
+     "out": "Circular saw back from Tomas, fee EUR 1.50\n"
+    }
+   ]
+  ],
+  "trap": []
+ }
+}
