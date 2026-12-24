@@ -61,27 +61,29 @@ def states(name):
     assert out[-1][2] == final
     return out, history["author"]
 
-BUILD = '''import json, os, pathlib, subprocess
+BUILD = '''import datetime, json, subprocess
 COMMITS = json.loads(%r)
 NAME, EMAIL = %r, %r
 
-def git(*args, date=None):
-    env = dict(os.environ)
-    if date:
-        env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = date
-    subprocess.run(["git", "-c", "user.name=" + NAME, "-c", "user.email=" + EMAIL, "-c", "commit.gpgsign=false",
-                    "-c", "init.defaultBranch=main", *args], check=True, env=env, stdout=subprocess.DEVNULL)
+def data(text):
+    body = text.encode()
+    return b"data %%d\\n" %% len(body) + body + b"\\n"
 
-git("init")
+# one fast-import instead of two git calls per commit: a long history would run into the scaffold time limit on a busy machine
+stream = []
 for date, message, changed in COMMITS:
+    when = datetime.datetime.fromisoformat(date).astimezone()
+    who = f"{NAME} <{EMAIL}> {int(when.timestamp())} {when:%%z}".encode()
+    stream += [b"commit refs/heads/main\\nauthor ", who, b"\\ncommitter ", who, b"\\n", data(message.strip() + "\\n")]
     for path, body in changed.items():
-        if body is None:
-            os.remove(path)
-            continue
-        pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
-        pathlib.Path(path).write_text(body)
-    git("add", "-A")
-    git("commit", "-m", message, date=date)
+        stream.append(f"D {path}\\n".encode() if body is None else f"M 100644 inline {path}\\n".encode() + data(body))
+
+def git(*args, **kw):
+    subprocess.run(["git", *args], check=True, stdout=subprocess.DEVNULL, **kw)
+
+git("-c", "init.defaultBranch=main", "init")
+git("fast-import", "--quiet", input=b"".join(stream))
+git("reset", "--hard")
 '''
 
 def scaffold(name):
