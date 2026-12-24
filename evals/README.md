@@ -67,7 +67,7 @@ Generate the cases with `python3 evals/quality/make_cases.py`, then run one of t
 
 Each case is a realistic writing task:
 - **write-prose** (18 cases): explaining for a given audience (a performance deep-dive, a system explainer for newcomers, an incident write-up, a concept for non-engineers), tightening a draft without cutting what earns its place, turning notes into a post without inventing facts, de-slopping an about page, keeping uncertainty a source leaves open, a light edit that preserves an exact quote, a weekly update full of word-level tells, a PR body from given facts, a commit subject.
-- **write-readme** (8 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating.
+- **write-readme** (12 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating. Four harder cases, `hard-*`, have a tempting path that fails when you follow it: docs, Makefile and CI that contradict each other, a setup step and a required variable that show up only in CI, a gate that needs a second service running and an enrolled key first, and an existing README whose "preview" command deletes. Their fixtures run on the Python or Node.js standard library, so try the steps by hand after changing one.
 
 ```bash
 claude plugin eval . --tag quality-write-prose --tag quality-write-readme --runs 3 --ablation with-without \
@@ -145,11 +145,26 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 | Skill | With the plugin | Without |
 |---|---|---|
 | write-prose (18 cases) | 311/375 | 230/375 |
-| write-readme (8 cases) | 152/153 | 151/153 |
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
 | improve-codebase (9 cases) | 176/177 | not run |
 
-The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+
+#### write-readme on Opus 5.6
+
+Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the harder cases either:
+
+| Cases | Version 1.1.0 | Shortened skill | Without the plugin |
+|---|---|---|---|
+| The eight existing cases | 153/153 | 152/153 | 153/153 |
+| The four `hard-*` cases | 105/105 | 105/105 | 105/105 |
+| Total | 258/258 | 257/258 | 258/258 |
+| Mean cost per run, without the judge | $0.28 | $0.25 | $0.21 |
+
+- Because of this result the skill was cut from 60 lines and three reference files to 31 lines and none. No check separates the three columns, so the scores don't show which rules matter: what stayed is a judgment.
+- A first draft of the short version added an empty Deployment section in 4 of the 33 runs where nobody asked for one, and only one of those failed a check. The final version did so in none. "Not worse" covers only what the checks measure.
+- The scores use the current checks. Before that, version 1.1.0 scored 254/258 and the bare model 253/258. Every failure was on a check that a correct README could fail, in `python-lib-new-readme`, `deploy-section-without-config` and `preserve-quirky-readme`. Those checks were reworded. The fixture of `service-version-and-env-drift` was fixed too: its code didn't run on early Node.js 20 releases, so asking for a newer one was right but failed. Those four cases were rerun and replace the earlier runs; each column combines them with a full run of the rest.
+- All 198 runs finished, every run with the plugin loaded the skill, and no reply was judged too late. They cost $73.20 with the judge.
 
 #### write-prose on Opus 5.6
 
