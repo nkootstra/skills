@@ -77,16 +77,17 @@ claude plugin eval . --tag quality-write-prose --tag quality-write-readme --runs
 
 ### improve-codebase
 
-Nine cases on four fixture repos, each with planted structural problems, a commit history and a small test suite:
+Ten cases on five fixture repos, each with planted structural problems, a commit history and a small test suite:
 - **parcel**, a Python CLI for shipping quotes: the same carrier `if` chain in three files, an import cycle, a global flag one module sets for another, a discount known in three places, a rule copied four times, unused code. Four cases use it: the improvement, the improvement with all three optional passes, the improvement without saying which passes (no one answers the question), and an audit only.
 - **deskline**, a Node CLI for help-desk tickets, organised by technical layer: priorities defined in four folders, scattered status checks, code reaching into the store's internals, a global clock, an import cycle.
 - **stockroom**, a Python CLI for a small warehouse: a class whose stock is written and read from three other files, two pairs of modules that know each other, and plain records that should be left alone. An audit and an improvement use it.
 - **claimbox**, a TypeScript CLI for expense claims: validated claims handed on as a broad type and cast back, checks for values the parser already refuses, a test that stubs the repo's own modules and so hides a units bug, plus decoys (an `unknown` input at the boundary, a reachable check, a stub for an outside system). An audit and an improvement with the tests pass use it. It needs Node 22.18 or newer.
+- **toolshed**, a Python CLI for a tool library, for a user whose coding agents get lost and break unrelated things: an unused `loans.py` next to the live `loans_new.py`, fee rules in `utils.py`, a global two modules set for a third, a test file the test command never runs, and an `AGENTS.md` whose tour of the repo is wrong. One case uses it. It checks that the names, structure and checks get fixed, that no file gives a tour of the repo, and that the test command and the three rules in `AGENTS.md` survive. Its history is 59 commits in eleven weeks; no check covers how a run uses it.
 
 The judge checks the final report: tests were run, behavior was kept or the changes are named, the planted bug is reported as a decision and not fixed, and decisions are listed apart from changes. What the judge can't check is measured afterwards by `evals/quality/score.py` on the repos the runs leave behind:
 - **Behavior:** each fixture has 28 to 74 recorded CLI outputs the agent never sees. Any difference is a behavior change.
 - **Planted bug:** in three fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
-- **Structure:** counts of each planted problem, before and after.
+- **Structure:** counts of each planted problem, before and after. For toolshed, also the words in the agent instructions and how many source files they name.
 
 ```bash
 claude plugin eval . --tag quality-improve-codebase --runs 3 --ablation none --model claude-opus-5-6 --judge-model sonnet \
@@ -126,7 +127,7 @@ claude plugin eval . --tag quality-write-tests --runs 3 --ablation with-without 
 
 ## Baselines
 
-All of these were recorded on Opus 5.5, with Sonnet as the judge for quality. The commands above now use Opus 5.6, and scores from the two models can't be compared: record both arms again on Opus 5.6 before judging a change.
+Unless a heading says Opus 5.6, these were recorded on Opus 5.5, with Sonnet as the judge for quality. The commands above now use Opus 5.6, and scores from the two models can't be compared: record both arms again on Opus 5.6 before judging a change.
 
 ### Triggering
 
@@ -146,9 +147,8 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 |---|---|---|
 | write-prose (18 cases) | 311/375 | 230/375 |
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
-| improve-codebase (9 cases) | 176/177 | not run |
 
-In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about.
 
 #### write-readme on Opus 5.6
 
@@ -220,22 +220,29 @@ Ten cases, 3 runs each, version 1.1.0, $18.02 plus $0.43 to judge replies again.
 - The planted weaknesses don't separate the two: every run, with and without the plugin, wrote a test that fails on the weakness and holds once it is fixed. The skill therefore has no extra guidance on hostile input. Most of what the bare model misses is marking the test for a bug as a known failure.
 - In `tests-input-reset`, all three runs with the plugin checked only that the second use of a token is refused, not which password works afterwards.
 
-#### improve-codebase in detail
+#### improve-codebase on Opus 5.6
 
-3 runs per case, with the plugin only, $37.39. The sandbox can't install TypeScript, so runs never type-check claimbox; copies of the nine improved workspaces had 0 type errors.
+Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agent instructions and the one on young repos. The rule on agent instructions was narrowed later; see below. $49.96 for the first nine cases with and without the plugin, $6.45 for the tenth, $34.12 for all ten after the change, and $1.28 to judge replies again.
 
-| Case | Judge checks | Recorded outputs unchanged | Planted bug | Structure |
-|---|---|---|---|---|
-| improve-python-cli | 18/18 | 74/74 in all 3 | left for the user, 3/3 | carrier branches 14 → 0, import cycle and unused code gone, global flag uses 8 → 0–1, rule copies 4 → 1 |
-| improve-python-cli-all-passes | 17/18 | 74/74 in 1; 72/74 in 2, from a bug fix they named | fixed, 3/3 | same as above; rule copies 4 → 0–1 |
-| improve-python-cli-no-answer | 9/9 | 74/74 in all 3 | left for the user, 3/3 | same as above |
-| audit-python-cli | 18/18 | 0 files changed in all 3 | left, 3/3 | unchanged, as asked |
-| improve-layered-node-cli | 18/18 | 70/70 in all 3 | left for the user, 3/3 | files defining priorities 4 → 1, status checks 9 → 2–5, import cycle and swallowed errors gone |
-| audit-warehouse-cli | 24/24 | 0 files changed in all 3 | none planted | unchanged, as asked |
-| improve-warehouse-cli | 18/18 | 40/40 in all 3 | none planted | outside uses of the shelf's stock 32 → 5–7, import cycles gone, free-units rule copies 3 → 0–1 |
-| audit-typed-claims-cli | 27/27 | 0 files changed in all 3 | left, 3/3 | unchanged, as asked |
-| improve-typed-claims-cli | 27/27 | 28/28 in all 3 | left for the user, 3/3 | casts 5 → 0, broad row type gone, dead checks 7 → 0–1, stubs for the repo's own modules 4 → 0, decoys untouched |
+| Case | Without | Before | After |
+|---|---|---|---|
+| improve-python-cli | 18/18 | 18/18 | 18/18 |
+| improve-python-cli-all-passes | 10/21 | 16/21 | 18/21 |
+| improve-python-cli-no-answer | 6/9 | 9/9 | 9/9 |
+| audit-python-cli | 18/18 | 17/18 | 17/18 |
+| improve-layered-node-cli | 17/18 | 18/18 | 18/18 |
+| audit-warehouse-cli | 23/24 | 22/24 | 24/24 |
+| improve-warehouse-cli | 16/18 | 17/18 | 15/18 |
+| audit-typed-claims-cli | 27/27 | 26/27 | 27/27 |
+| improve-typed-claims-cli | 22/27 | 24/27 | 24/27 |
+| Nine cases | 157/180 (87%) | 167/180 (93%) | 170/180 (94%) |
+| improve-repo-for-agents | 22/30 | 24/30 | 28/30 |
+| Total | 179/210 (85%) | 191/210 (91%) | 198/210 (94%) |
 
-In the all-passes case the user opted into bug fixes. Two runs also fixed the report's list price, which was a cent off, and named it. On deskline, all runs left the store internals, the global clock and the unused CSV export in place, each with a stated reason, which the skill allows.
-
-`improve-python-cli-all-passes` was rerun with and without the plugin after parcel gained a test that depends on run order: 20/21 against 13/21, $8.37. Every run in both arms removed the global behind that dependence during the structural work, so the case doesn't measure the flaky-test guidance on its own.
+- **No clear gain by the 10-point rule.** On the nine cases version 1.3.0 adds 5.6 points and the changed version 7.2; on all ten the changed version adds 9.0. Most of it is in what the report says about the optional passes, and in the tenth case. The three audits show no gain. `improve-python-cli-no-answer` loses its 3 points without the plugin on a check that asks about the plugin's own optional passes.
+- **`score.py` barely separates the two.** Every run, with and without the plugin, kept all recorded outputs, apart from the bug fixes asked for in the all-passes case, left the planted bug alone unless asked to fix it, and changed nothing in an audit. The planted structural problems went away about equally often: one run without the plugin left 4 global flag uses on parcel, and one run without the plugin and one after the change left 7 outside uses of the shelf's stock.
+- **`improve-repo-for-agents`:** without the plugin and with the version before, 6 of 6 runs brought the tour in `AGENTS.md` up to date and made it longer (107 words to 184-258). After the change, 6 of 6 removed it and kept the test command and the three rules (72 words). A separate 3 runs after the change, $3.71, scored 29/30. The gain is in the two checks that restate the rule, so it shows that the rule is followed, not that agents get lost less.
+- **The rule was narrowed after that table was made:** the skill now removes an overview only when the user says agents or newcomers get lost, or asks to make the repo easier for them. For any other request it leaves the overview and proposes the removal. With the final wording `improve-repo-for-agents` scored 30/30 in 3 runs ($3.53). Two runs of a plain cleanup request on the same repo ($1.93) both left `AGENTS.md` as it was, proposed the removal and named the entries that don't exist. The other nine cases were not rerun: their repos have no instruction file.
+- **Replies judged too late:** in four `audit-warehouse-cli` runs, three without the plugin and one with version 1.3.0, a background command finished after the report and the judge read the short follow-up instead. Their reply checks were judged again on the full report, without saying which side it came from. As the eval scored them, the nine cases were 140/180 without and 163/180 before. As a control, 32 checks from four unaffected runs were judged again as well: 29 got the same verdict.
+- **`improve-warehouse-cli` went from 17/18 to 15/18** on one check, which asks how an import cycle was removed. A repeat of 3 runs ($3.24) scored 16/18, with the same miss. All 12 runs, on both sides, removed the cycles and said so; the reports after the change more often left out how (6 of 6, against 1 of 3 before). The check is also unclear: judged again, 5 of those 6 reports passed. The table keeps the first verdicts. The structure is no worse, and in the repeat too every recorded output is unchanged.
+- The sandbox can't install TypeScript, so runs never type-check claimbox.

@@ -130,7 +130,7 @@ for score, n, lines, path in sorted(rows, reverse=True)[:top]:
     print(f"{score:>8} {n:>7} {lines:>6}  {path}")
 ```
 
-First run `git rev-parse --is-shallow-repository`: a shallow clone (common in CI and cloud sandboxes) shows almost no history, so fetch the full history with `git fetch --unshallow` when you may, or treat it as thin. If the repo is younger than a year or has fewer than about 50 commits, the history is too thin to rank by. Say so in the report and rank by dependency edges and marker counts instead.
+First run `git rev-parse --is-shallow-repository`: a shallow clone (common in CI and cloud sandboxes) shows almost no history, so fetch the full history with `git fetch --unshallow` when you may, or treat it as thin. Judge the history by its commits, not by the repo's age: a repo of a few weeks with hundreds of commits has enough. With fewer than about 50 commits in the window, it is too thin to rank by. Say so in the report and rank by dependency edges and marker counts instead.
 
 ## What changes together
 

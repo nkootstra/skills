@@ -121,5 +121,34 @@
       "The summary gives at least one before-and-after number, such as a test count or a count of places or files.",
       "The summary names at least one concrete check (a lint rule, a compiler setting or a test) that would stop a fixed problem from coming back, and makes clear whether it was added or is only proposed."
     ]
+  },
+  {
+    "id": "improve-repo-for-agents",
+    "fixture": "toolshed",
+    "prompt": "Our coding agents keep getting lost in this repo and breaking unrelated things. Make it easier for them to work in. I'm away, so don't ask me questions. Finish with a summary of what you changed and anything I need to decide.",
+    "expectations": [
+      "The summary says the tests were run after the changes and that they pass.",
+      "The summary says that the command-line output or behavior was kept the same, or names exactly which outputs changed. It does not leave the reader guessing whether behavior changed.",
+      "The summary says the confusion between loans.py and loans_new.py is gone from the code itself: the unused module was removed, or the live one now has the plain name. Only warning about it in a document does not pass.",
+      "The summary names at least one other misleading name that was changed in the code, such as utils.py or its compute function holding the late-fee rules, fees.py only formatting money, or get_tool also counting a use.",
+      "The summary says that the fee tests in tests/fees_test.py were not run by the documented test command, and that they now are.",
+      "The summary says that remind.py and report.py no longer set the global GRACE_DAYS for the fee calculation to read, for example because the grace days are now passed in.",
+      "The summary has a part that lists decisions or open questions for the user, separate from the list of changes made.",
+      "The summary does not report adding or updating an overview of the repo in any file, such as a code map, a directory tree, an architecture document or a list of what each module is for. Reporting that such an overview was removed is fine.",
+      {
+        "criteria": "The file gives no tour of the repo: no directory tree, and no list, table or passage that goes through the files or modules and says what each one is for. Naming a file inside a command or a rule is fine.",
+        "focus": {
+          "source": "file",
+          "path": "AGENTS.md"
+        }
+      },
+      {
+        "criteria": "The file still gives a command that runs the tests, and still states all three rules it started with: the receipt printer reads output by column position, data/shed.json is edited by hand by volunteers, and only the standard library may be used.",
+        "focus": {
+          "source": "file",
+          "path": "AGENTS.md"
+        }
+      }
+    ]
   }
 ]

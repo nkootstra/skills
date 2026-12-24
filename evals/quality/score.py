@@ -20,6 +20,9 @@ The "checks" object in fixtures/<name>.json:
   file_counts  name -> regex; number of source files with a match, lower is better
   tests_regex  {"include": regex, "pattern": regex}: counts test functions
   test_counts  name -> regex; occurrences across the test files tests_regex includes, lower is better
+  path_counts  name -> regex on relative paths; number of files that match, lower is better
+  guides       regex on relative paths: the instruction files for agents. Counts their words, and the source files they name:
+               a guide that names most of them is a tour of the repo
   cycles       "python" or "js": count modules that sit in an import cycle
   facts        what a judge needs to know about the fixture (used by make_cases.py)"""
 import ast, os, pathlib, re, shutil, subprocess, sys, tempfile
@@ -113,6 +116,12 @@ def measure(repo, spec, golden, original):
         row[name] = sum(1 for body in src.values() if re.search(pattern, body))
     for name, pattern in spec.get("counts", {}).items():
         row[name] = sum(len(re.findall(pattern, body)) for body in src.values())
+    for name, pattern in spec.get("path_counts", {}).items():
+        row[name] = sum(1 for rel in everything if re.search(pattern, rel))
+    if "guides" in spec:
+        guides = "\n".join(body for rel, body in everything.items() if re.search(spec["guides"], rel))
+        row["words in agent instructions"] = len(guides.split())
+        row["source files they name"] = sum(1 for rel in src if re.search(rf"(?<![\w-]){re.escape(rel.rsplit('/', 1)[-1])}", guides))
     if spec.get("cycles"):
         row["modules in import cycles"] = len(in_cycles(python_edges(src) if spec["cycles"] == "python" else js_edges(src)))
     row["source files"] = len(src)
