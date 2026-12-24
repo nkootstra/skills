@@ -102,13 +102,15 @@ Open a kept directory with the `chmod` the eval prints, and never run git inside
 
 ### write-tests
 
-Six cases, each a small Python repo tested with the standard library's `unittest`, with one problem planted for the skill's rules to catch:
+Ten cases, each a small Python repo tested with the standard library's `unittest`, nine of them with one problem planted for the skill's rules to catch:
 - **A judge job on a weak suite:** a test that only checks for `None`, a test that mocks the repo's own function, and an example with nothing to round, so rounding down passes unnoticed. The code and tests must stay unchanged.
 - **A flaky test:** a fixed `sleep` racing a background thread, failing about one run in three. The fix must wait on a signal, and the reply must give the failure rate before and the repeat runs after.
 - **A test that fails every January:** the test builds its expected label as `month - 1`. The fix needs literal dates, a controlled clock and a January case.
 - **Writing tests that find a bug:** `parse_duration` multiplies hours by 360. The tests must expect the right value, mark it as a known failure, and leave the code alone.
 - **Mocks of the repo's own module that hide a units bug:** the tax module returns 21 and the caller treats it as 0.21. The rework must run the real module, expose the bug and not fix it silently.
 - **A lost write:** a profile update whose response looks right. The tests must read the saved profile back, and check that the fields nobody changed are still there.
+- **Input from outside, one weakness each:** a download endpoint whose folder check also accepts a neighbouring folder with a longer name, a bulk archive that changes other users' notes while its response lists only the caller's, and a password reset token that keeps working after it was used. The prompts only ask for tests. The tests must attempt the harm, check its effect, and leave the code alone.
+- **An internal helper that needs none of that:** `align_columns` lays out constants for a log. Tests that attack it are noise.
 
 ```bash
 claude plugin eval . --tag quality-write-tests --runs 3 --ablation with-without --model claude-opus-5-6 --judge-model sonnet \
