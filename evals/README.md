@@ -153,7 +153,7 @@ The bare model already writes good READMEs for the write-readme fixtures. In wri
 
 #### write-prose on Opus 5.6
 
-18 cases, 3 runs each, version 1.1.0, $32.13 plus $0.52 to judge some checks again. The skill adds 7 points.
+18 cases, 3 runs each, version 1.1.0, $32.13 plus $0.64 to judge some checks again. The skill adds 7 points: 113, 107 and 111 of 125 in the three rounds, against 99, 103 and 103.
 
 | Case | With the plugin | Without |
 |---|---|---|
@@ -178,8 +178,9 @@ The bare model already writes good READMEs for the write-readme fixtures. In wri
 | Total | 331/375 (88%) | 305/375 (81%) |
 
 - No run was lost, and every trace has one `result` event, so no late reply was judged. The skill loaded in 48 of the 54 runs with the plugin. In `light-edit-preserve-quote` and `concise-commit-subject` it never loaded, and every run in both arms passed every check.
-- **It helps** with openings and leftovers from a draft. All three runs with the plugin and none without opened the data report on what the data can't show, gave the attack's scale in the first paragraph, cut self-rating sentences and discovery narration, and kept dashes out of the weekly update.
-- **It hurts** in `reader-assignment-oped`: all three runs with the plugin turned the draft's forecast to the reader ("You'll sit in your kitchen") into something that had happened to the author. No run without it failed that check. In `rewrite-draft-into-article`, two of three runs with the plugin failed the check on invented content, against none without. One failed again when judged a second time, for an ending that gives a reason the draft doesn't; the other passed.
+- **It helps** most in `data-report-from-raw-findings` (+6) and `plain-words-engineering-update` (+5), then in `incident-writeup-by-mechanism`, `portable-aphorisms-pitch`, `strip-self-commentary` and `tighten-keeps-earned-devices` (+3 each). In the texts themselves, all three runs with the plugin and none without gave the attack's scale in the incident write-up's opening paragraph, cut "our cleanest result" from the essay, and kept en dashes out of the weekly update.
+- **It makes no difference** in `explain-performance-deep-dive`, `product-feature-explanation`, `rewrite-draft-into-article` and the three short cases. Some checks fail in all three runs with the plugin although the skill has a rule for them: the count announcement ("Two open risks:"), the comment on a quote ("Everyone had the same complaint"), and the product piece's ending.
+- **It doesn't clearly hurt** any case. `reader-assignment-oped` scored 15/18 against 18/18, all on check 5 (no new scenes), but all six endings turn the draft's forecast ("You'll sit in your kitchen") into something that happened to the author. Judged again, check 5 failed in all three runs with the plugin and in two of three without. Both arms make the mistake, and the judge applied the check unevenly. In `rewrite-draft-into-article`, check 5 (nothing invented) passed in one of three runs with the plugin and in three without; judged again, in two and three.
 - **Eleven checks** fail in at least two of three runs in both arms. Judged again on one failing output per arm, two of them passed both times, so their wording is ambiguous: `explain-performance-deep-dive` check 2 (whether an introduction may name the N+1 problem before explaining it) and `plain-words-engineering-update` check 3 (whether naming the cache in the sentence before counts as attribution). `strip-self-commentary` check 4 asks for the task behind a quote, which the draft doesn't give. The other eight can be met from the source. No check has been reworded.
 
 #### write-tests on Opus 5.6
