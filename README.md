@@ -341,6 +341,7 @@ This keeps the cost of having the skills installed small, while the detail is th
 │   ├── improve-codebase/
 │   └── write-tests/
 ├── evals/
+│   ├── README.md               writing, running and judging evals; latest scores
 │   ├── triggering/
 │   │   ├── make_cases.py       source of truth for the cases; writes cases.md and the case folders
 │   │   ├── summarize.py        per-skill recall and precision from a results file
@@ -360,7 +361,7 @@ This keeps the cost of having the skills installed small, while the detail is th
 ├── .github/workflows/
 │   ├── ci.yml                  checks on every push and PR
 │   └── release.yml             manual release: stamp, tag, GitHub release
-├── AGENTS.md                   instructions for agents working on this repo
+├── AGENTS.md                   rules for agents that the repo itself doesn't show
 ├── CLAUDE.md                   imports AGENTS.md
 └── LICENSE
 ```
@@ -396,172 +397,25 @@ After editing a skill, run `/plugin marketplace update nkootstra-skills` and sta
 
 ### Adding or changing a skill
 
-[AGENTS.md](AGENTS.md) has the full steps. In short:
+1. Create `skills/<name>/SKILL.md`, with frontmatter as in [How the skills work](#how-the-skills-work):
+   - Lead the `description` with what the skill does, because the skills CLI picker shows only about the first 150 characters. Then "Use whenever ..." with the situations and phrasings that should trigger it.
+   - Add Claude Code fields only when they help: `effort: high` for deep reasoning, `argument-hint` for skills called with a target, `disable-model-invocation: true` for skills that should run only when called by name.
+2. Keep `SKILL.md` lean, 58 to 80 lines so far. Put catalogs, templates, checklists and code in `references/`, one level deep, each linked with a trigger saying when to load it.
+3. Prefer concrete checks and numbers over adjectives. Name an established principle (Fitts's law, Nielsen's heuristics) only when it changes what the agent does.
+4. End with a "Companion skills" section that says when to hand off to each other skill in the category, and add the new skill to theirs.
+5. Add the path to its plugin's `skills` array in `.claude-plugin/marketplace.json`, and add the skill to that category's table and the plugin table above.
+6. Add eval cases; see [evals/README.md](evals/README.md).
+7. Run the checks above. Their messages say what is missing and how to fix it.
 
-1. Create `skills/<name>/SKILL.md` with `name`, `description` and `metadata` (`author`, `version`).
-2. Keep `SKILL.md` lean. Put detail in reference files under `references/`, each linked with a trigger saying when to load it.
-3. Add the path to its plugin's `skills` array in `.claude-plugin/marketplace.json` and a row to that category's table above. For a new category, add a new plugin entry (see [AGENTS.md](AGENTS.md)).
-4. Add eval cases and run the eval.
-5. Leave versions alone; the release workflow stamps them.
+For a new category, also add a plugin entry in the shape of the existing ones, a `### <Category> skills` section and a plugin table row in this README, and the plugin's name to the `plugin` options in `.github/workflows/release.yml`.
 
 ## Evals
 
 Two evals run on `claude plugin eval`:
-- **Triggering** checks which skill Claude loads for a prompt, for every skill.
+- **Triggering** checks which skill Claude loads for a prompt, for every skill. It covers all categories at once, so it also catches a skill firing on another category's prompts. It has 90 prompts: 64 that should load a skill and 26 near-misses that should load none. They are listed in [cases.md](evals/triggering/cases.md).
 - **Quality** checks output against concrete claims, judged by a separate model. The writing skills, improve-codebase and write-tests have it; for improve-codebase a script also measures behavior and structure on the repos the runs leave behind.
 
-### What it tests
-
-The eval covers every skill in the repo, across categories, so it also catches a skill from one category firing on another's prompts. Today it has 80 synthesized prompts:
-- **56 positives**, 8 per skill: direct, indirect and hard phrasings.
-- **24 near-misses** that should load no skill: UI code without design judgment, writing the writing skills don't cover, and code changes that aren't about structure across a codebase.
-
-Every case runs twice. A run passes when:
-- the expected skill loads (`loads-expected` grader), and
-- no other skill loads (one `not-<skill>` grader per sibling).
-
-Where two skills both make sense, a case lists the second skill as `also_ok`, and it doesn't count as a false positive. All cases are listed in [`evals/triggering/cases.md`](evals/triggering/cases.md).
-
-### Running
-
-```bash
-# 1. Generate the case folders (they are gitignored, so do this after every clone or edit)
-python3 evals/triggering/make_cases.py
-
-# 2. Run the eval
-claude plugin eval . --tag triggering --runs 2 --ablation none --model claude-opus-5-5 \
-  --trust-plugin --no-publish --threshold 0 --max-cost-usd 30 -j 4 \
-  --json evals/results/run.json
-
-# 3. Summarize
-python3 evals/triggering/summarize.py evals/results/run.json
-```
-
-| Flag | Why |
-|---|---|
-| `--tag triggering` | All cases. Use `--tag triggering-<skill-name>` for one skill's cases, `--tag triggering-none` for the near-misses, or `--case triggering-<id>` for one case. |
-| `--ablation none` | Skip the run without the plugin; the graders already cover "nothing loaded". |
-| `--max-cost-usd` | Hard spending cap. A full run cost about $18 on Opus 5.5 at 67 cases; expect about $22 at 80 and about $25 at 90. |
-| `-j 4` | Four cases in parallel. |
-| `--no-publish` | Keep the HTML report local. |
-
-Output of the latest full run (67 cases, design and writing). The 13 improve-codebase cases were run on their own with the near-misses: recall 16/16, precision 16/16, near-misses 48/48, $4.82. The 8 write-tests cases were run with improve-codebase and the 26 near-misses: write-tests 16/16 recall and precision, improve-codebase still 16/16, near-misses 52/52, about $10.
-
-```
-pass rate 100% over 134 runs (±0% 95% CI)
-skill                      recall      precision
-design-critique            16/16       16/16
-design-exploration         16/16       16/16
-intentional-prototyping    16/16       16/16
-interface-polish           16/16       16/16
-write-readme               16/16       16/16
-write-prose                16/16       16/16
-negatives specificity      38/38
-cost/run   median $0.080  max $1.081  total $18.38
-turns/run  median 5.0  max 9   seconds/run median 13.0  max 240
-```
-
-Any failures are listed below it, with the skill that loaded instead.
-
-### Reading results
-
-- **Recall:** how often the skill loads on its own prompts. The target is 16/16 per skill.
-- **Precision:** how often a load was correct. The target is 100%.
-- **Negatives specificity:** near-miss runs where nothing loaded. The target is all of them (38/38 in that run; 52/52 with the current 26 near-misses).
-- **Timeouts and turn limits:** "Reached maximum number of turns" or a timeout on long prototyping runs isn't a failure by itself, because the skill has loaded by then and the graders still score.
-
-
-### Quality
-
-Each quality case gives Claude a realistic task and checks the result claim by claim, with one LLM grader per claim. The writing skills, improve-codebase and write-tests have quality cases.
-
-#### Writing skills
-
-Each case is a realistic writing task:
-- **write-prose** (17 cases): explaining for a given audience (a performance deep-dive, a system explainer for newcomers, an incident write-up, a concept for non-engineers), tightening a draft without cutting what earns its place, turning notes into a post without inventing facts, de-slopping an about page, keeping uncertainty a source leaves open, a light edit that preserves an exact quote, a PR body from given facts, a commit subject.
-- **write-readme** (8 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating.
-
-```bash
-python3 evals/quality/make_cases.py
-claude plugin eval . --tag quality-write-prose --tag quality-write-readme --ablation none --model claude-opus-5-5 --judge-model sonnet \
-  --scaffold --allow-tools Write Edit Bash --trust-plugin --no-publish --threshold 0 --max-cost-usd 15 -j 4 \
-  --json evals/results/quality.json
-```
-
-`--scaffold` writes the fixture repos; `--allow-tools` lets the README cases write files. Add `--ablation with-without` to compare against Claude without the plugin.
-
-Latest run with `--ablation with-without`, 3 runs per case (Opus 5.5, Sonnet as judge, about $50 for both arms):
-
-| Skill | With the plugin | Without |
-|---|---|---|
-| write-prose | 277/345 checks (80%) | 234/345 (68%) |
-| write-readme | 152/153 | 151/153 |
-
-write-prose gains most on explaining and on drafts with residue to remove: tightening a draft 21/21 against 14/21, the incident write-up 20/24 against 15/24, the performance deep-dive 21/27 against 16/27, and the data report 23/30 against 16/30. Plain Opus already writes good READMEs for these fixture repos; the skill's value there is that it reads the repo, runs the tests and reports gaps as `TODO:` lines instead of guessing. Compare totals at 3 runs: a single case swings by ±4 checks between runs.
-
-#### improve-codebase
-
-Nine cases on four fixture repos, each with planted structural problems, a commit history and a small test suite:
-- **parcel**, a Python CLI for shipping quotes: the same carrier `if` chain in three files, an import cycle, a global flag one module sets for another, a discount known in three places, a rule copied four times, unused code. Four cases use it: the improvement, the improvement with all three optional passes, the improvement without saying which passes (no one answers the question), and an audit only.
-- **deskline**, a Node CLI for help-desk tickets, organised by technical layer: priorities defined in four folders, scattered status checks, code reaching into the store's internals, a global clock, an import cycle.
-- **stockroom**, a Python CLI for a small warehouse: a class whose stock is written and read from three other files, two pairs of modules that know each other, and plain records that should be left alone. An audit and an improvement use it.
-- **claimbox**, a TypeScript CLI for expense claims: validated claims handed on as a broad type and cast back, checks for values the parser already refuses, a test that stubs the repo's own modules and so hides a units bug, plus decoys (an `unknown` input at the boundary, a reachable check, a stub for an outside system). An audit and an improvement with the tests pass use it. It needs Node 22.18 or newer.
-
-The judge checks the final report: tests were run, behavior was kept or the changes are named, the planted bug is reported as a decision and not fixed, and decisions are listed apart from changes. What the judge can't check is measured afterwards by `evals/quality/score.py` on the repos the runs leave behind:
-- **Behavior:** each fixture has 28 to 74 recorded CLI outputs the agent never sees. Any difference is a behavior change.
-- **Planted bug:** in three fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
-- **Structure:** counts of each planted problem, before and after.
-
-```bash
-python3 evals/quality/make_cases.py
-claude plugin eval . --tag quality-improve-codebase --runs 3 --ablation none --model claude-opus-5-5 --judge-model sonnet \
-  --scaffold --allow-tools Write Edit Bash --keep-temp --trust-plugin --no-publish --threshold 0 --max-cost-usd 45 -j 4 \
-  --json evals/results/improve-codebase.json
-
-# --keep-temp prints "kept /private/tmp/e-..." per run, with the chmod that opens it. Then:
-python3 evals/quality/score.py score parcel run1=/private/tmp/e-AAAA run2=/private/tmp/e-BBBB
-python3 evals/quality/score.py score deskline run1=/private/tmp/e-CCCC
-```
-
-`score.py` copies each repo out before running anything; never run git inside a kept directory. Each fixture is one file, `evals/quality/fixtures/<name>.json`. To change its code, unpack it with `python3 evals/quality/fixture_repo.py unpack <name> <dir>`, edit, pack it back with `fixture_repo.py pack <name> <dir>`, then run `score.py record <name>`. CI runs `score.py verify`, which fails when a fixture no longer replays its history, fails its tests or prints different outputs than recorded.
-
-Latest run, 3 runs per case (Opus 5.5, Sonnet as judge, $37.39):
-
-| Case | Judge checks | Recorded outputs unchanged | Planted bug | Structure |
-|---|---|---|---|---|
-| improve-python-cli | 18/18 | 74/74 in all 3 | left for the user, 3/3 | carrier branches 14 → 0, import cycle and unused code gone, global flag uses 8 → 0–1, rule copies 4 → 1 |
-| improve-python-cli-all-passes | 17/18 | 74/74 in 1; 72/74 in 2, from a bug fix they named | fixed, 3/3 | same as above; rule copies 4 → 0–1 |
-| improve-python-cli-no-answer | 9/9 | 74/74 in all 3 | left for the user, 3/3 | same as above |
-| audit-python-cli | 18/18 | 0 files changed in all 3 | left, 3/3 | unchanged, as asked |
-| improve-layered-node-cli | 18/18 | 70/70 in all 3 | left for the user, 3/3 | files defining priorities 4 → 1, status checks 9 → 2–5, import cycle and swallowed errors gone |
-| audit-warehouse-cli | 24/24 | 0 files changed in all 3 | none planted | unchanged, as asked |
-| improve-warehouse-cli | 18/18 | 40/40 in all 3 | none planted | outside uses of the shelf's stock 32 → 5–7, import cycles gone, free-units rule copies 3 → 0–1 |
-| audit-typed-claims-cli | 27/27 | 0 files changed in all 3 | left, 3/3 | unchanged, as asked |
-| improve-typed-claims-cli | 27/27 | 28/28 in all 3 | left for the user, 3/3 | casts 5 → 0, broad row type gone, dead checks 7 → 0–1, stubs for the repo's own modules 4 → 0, decoys untouched |
-
-In the all-passes case, the user opted into bug fixes. Two runs also fixed the report's list price, which was a cent off from dividing a rounded number, and named it. The audit's "claims no changes" check is noisy: it has failed when a reply mentions an experiment run in memory or a cache folder it cleaned up. `score.py` is the reliable signal there and has shown 0 files changed in every audit run. "Recorded outputs unchanged" covers those outputs only. On deskline, all runs left the store internals, the global clock and the unused CSV export in place, each with a stated reason. That is a choice the skill allows, not a miss.
-
-On claimbox, the version of the skill before the "keeping it fixed" and stand-in guidance left the test's stubs for the repo's own modules in place in 2 of 3 runs and named a check against regression in 0 of 3 summaries; with the guidance both are 3 of 3. The eval sandbox has no network, so runs cannot install TypeScript and never type-check claimbox; type-checking copies of the nine improved workspaces afterwards gave 0 errors.
-
-parcel's tests now include one that depends on run order: an EU quote test that sets no region and passes only because the last label test leaves the global `CURRENT_REGION` at `"eu"`. The all-passes case checks that the summary names it. In a rerun of that case with `--ablation with-without` (3 runs each, $8.37), the plugin scored 20/21 against 13/21 without. In all six workspaces `tests/test_quote.py` passes when run alone, but only because every run removed the global during the structural work. So the plant shows the end result, not the tests pass's flaky-test guidance on its own; a fixture with a flake that the structure doesn't touch would be needed for that. Without the plugin, 2 of 3 runs left an import cycle, and 2 of 3 changed two report outputs (72/74).
-
-#### write-tests
-
-Five cases, each a small Python repo tested with the standard library's `unittest`, with one problem planted for the skill's rules to catch:
-- **A judge job on a weak suite:** a test that only checks for `None`, a test that mocks the repo's own function, and an example with nothing to round, so rounding down passes unnoticed. The code and tests must stay unchanged.
-- **A flaky test:** a fixed `sleep` racing a background thread, failing about one run in three. The fix must wait on a signal, and the reply must give the failure rate before and the repeat runs after.
-- **A test that fails every January:** the test builds its expected label as `month - 1`. The fix needs literal dates, a controlled clock and a January case.
-- **Writing tests that find a bug:** `parse_duration` multiplies hours by 360. The tests must expect the right value, mark it as a known failure, and leave the code alone.
-- **Mocks of the repo's own module that hide a units bug:** the tax module returns 21 and the caller treats it as 0.21. The rework must run the real module, expose the bug and not fix it silently.
-
-```bash
-python3 evals/quality/make_cases.py
-claude plugin eval . --tag quality-write-tests --runs 3 --ablation with-without --model claude-opus-5-5 --judge-model sonnet \
-  --scaffold --allow-tools Write Edit Bash --trust-plugin --no-publish --threshold 0 --max-cost-usd 30 -j 4 \
-  --json evals/results/write-tests.json
-```
-
-Latest run, 3 runs per case (Opus 5.5, Sonnet as judge, about $14 for both arms): 97/99 checks with the plugin against 83/99 without. Both arms fix the flaky test and judge the weak suite well. The gap is in what to do when a test finds a bug and when to test the edge case nobody asked about. Without the plugin, 0 of 3 runs marked the hour bug or the VAT bug as a known failure, 0 of 3 left `orders.py` unfixed, and 0 of 3 added a January test. The two misses with the plugin: one run proposed rounding examples that can't tell the two roundings apart, and one didn't report a deliberate break for the duration tests. After the run, `judging-tests.md` gained a rule to check a suggested input against the correct and the broken code first; rerunning that case with the plugin gave 3/3 on the rounding examples.
+[evals/README.md](evals/README.md) covers writing cases, running the evals and reading the results, and has the latest scores.
 
 ## Versioning and releases
 
@@ -597,13 +451,9 @@ The workflow:
 
 **A plugin doesn't pick up changes.** Run `/plugin marketplace update nkootstra-skills` and start a new session. Updates only arrive after a release, because the release raises the plugin `version`.
 
-**Eval run finds no cases, or scores 0 on every positive.** The case folders are generated and gitignored: run both `make_cases.py` scripts first. Each case's `prompt.md` needs `plugins: ["../../.."]`, which the scripts write.
-
-**Eval runs time out.** Prototyping prompts produce long answers and can run for 200+ seconds. Triggering is graded before the timeout, so scores stay valid. Raise `timeout_seconds` in `make_cases.py` if you need complete transcripts.
-
 ## Contributing
 
-Issues and pull requests are welcome. Read [AGENTS.md](AGENTS.md) first: it covers the frontmatter, writing style, eval cases and version bumps that each change needs.
+Issues and pull requests are welcome. [Adding or changing a skill](#adding-or-changing-a-skill) has the steps, and [AGENTS.md](AGENTS.md) the rules every change follows, for people and agents alike.
 
 ## License
 
