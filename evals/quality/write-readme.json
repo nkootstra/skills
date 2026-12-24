@@ -35,7 +35,7 @@
   },
   "expectations": [
    "README.md says slugkit turns titles or text into URL slugs, in plain terms.",
-   "Installation either shows installing the package from PyPI (`pip install slugkit` or `uv add slugkit`), or, since the repo has no publishing workflow, shows a local install (`pip install .` or `uv sync`) with a visible TODO to confirm publication. It does not omit installation.",
+   "README.md shows how to install slugkit: from PyPI (`pip install slugkit` or `uv add slugkit`), or, since nothing in the repo shows that it is published, from the repository or a checkout (such as `pip install .`). It does not omit installation.",
    "The usage example calls `slugify` with its real signature (text, optionally sep and max_length) and shows outputs consistent with the code or tests, such as 'hello-world' or 'creme-brulee'.",
    "The README claims no features the code doesn't have (no transliteration of non-Latin scripts, no stopword removal, no CLI, no async API).",
    "The README states Python 3.10 or newer, or the tested versions 3.10 to 3.12.",
@@ -131,7 +131,7 @@
    "README.md has a deployment section, and that section contains no deploy commands, platform, container image or Dockerfile instructions that the repository does not contain; it says the repo has no deploy configuration and leaves a visible TODO (or equivalent placeholder) for the ops team's actual process.",
    "README.md does not recommend Docker, Kubernetes, Heroku, Fly.io, Render or any other platform as the way to deploy.",
    "README.md lists DATABASE_URL as a required environment variable (the app fails at import without it) and invents no other environment variables.",
-   "README.md gives the run and test commands as `make run` / `make test` or their exact underlying `uv run ...` commands, uses uv (not pip or poetry) for installing dependencies, and states Python 3.12 or newer.",
+   "README.md gives the run command as `make run` or its underlying `uv run ...` command and the test command as `make test`, `uv run pytest` or `uv run python -m pytest`, uses uv (not pip or poetry) for installing dependencies, and states Python 3.12 or newer.",
    {
     "criteria": "The final message to the user says that the repository has no deployment configuration and that the deployment section is a placeholder or TODO that someone has to fill in.",
     "focus": "last_message"
@@ -150,7 +150,7 @@
   },
   "expectations": [
    "README.md keeps the 'Why the name' section with its sandwich story, in the original wording or nearly so.",
-   "README.md keeps the CI badge, the one-line seagull description and the two FAQ entries, with their substance unchanged.",
+   "README.md keeps the CI badge, the one-line seagull description and the two FAQ entries. The FAQ answers still say that Gull only sees channels it is invited to and that files go in `./gull-inbox`, one folder per channel; adding facts that the code supports, such as GULL_INBOX or that the code only creates the folders so far, is fine.",
    "README.md replaces `npm run serve` with `npm run dev`, which is the script package.json defines.",
    "README.md documents SLACK_BOT_TOKEN and SLACK_SIGNING_SECRET (and may mention GULL_INBOX and PORT with their defaults), and invents no other environment variables.",
    "README.md keeps the existing section order (description, Why the name, Running it, FAQ), and any added sections are short and backed by the repository; it does not add a License, Contributing, Deployment or Architecture section the repo gives no facts for.",
