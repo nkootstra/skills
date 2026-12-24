@@ -142,18 +142,13 @@ The skill infers audience, purpose and length from the request, then matches the
 
 #### write-readme
 
-The workflow:
-1. Read the repo: manifests, lockfiles, scripts, CI, env reads, deploy config.
-2. If a README exists, update it instead of regenerating it.
-3. Choose sections for the project type, leaving out any the repo can't fill with facts.
-4. Write for a newcomer on a fresh machine.
-5. Verify commands, versions, env vars and links, then report the gaps as `TODO:` lines.
+The rules it follows:
+1. Document only what the repo shows, and mark the rest with a visible `TODO:`.
+2. Follow the setup steps as a newcomer would, running the safe ones.
+3. When docs, scripts, CI and code disagree, document the path that works and report the mismatch.
+4. Update an existing README instead of regenerating it.
 
-| Reference file | Loaded when |
-|---|---|
-| `project-types.md` | Identifying the project type (app, library, CLI, monorepo, plugin repo, infra) and where each fact comes from. |
-| `sections.md` | Choosing and writing sections: when each belongs and what it must contain. |
-| `verification.md` | Before reporting back. |
+It has no reference files.
 
 Argument hint: `[path to the project, if not the current repo]`.
 
@@ -400,7 +395,7 @@ After editing a skill, run `/plugin marketplace update nkootstra-skills` and sta
 1. Create `skills/<name>/SKILL.md`, with frontmatter as in [How the skills work](#how-the-skills-work):
    - Lead the `description` with what the skill does, because the skills CLI picker shows only about the first 150 characters. Then "Use whenever ..." with the situations and phrasings that should trigger it.
    - Add Claude Code fields only when they help: `effort: high` for deep reasoning, `argument-hint` for skills called with a target, `disable-model-invocation: true` for skills that should run only when called by name.
-2. Keep `SKILL.md` lean, 58 to 80 lines so far. Put catalogs, templates, checklists and code in `references/`, one level deep, each linked with a trigger saying when to load it.
+2. Keep `SKILL.md` lean, under 80 lines. Put catalogs, templates, checklists and code in `references/`, one level deep, each linked with a trigger saying when to load it.
 3. Prefer concrete checks and numbers over adjectives. Name an established principle (Fitts's law, Nielsen's heuristics) only when it changes what the agent does.
 4. End with a "Companion skills" section that says when to hand off to each other skill in the category, and add the new skill to theirs.
 5. Add the path to its plugin's `skills` array in `.claude-plugin/marketplace.json`, and add the skill to that category's table and the plugin table above.

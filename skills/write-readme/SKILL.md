@@ -9,51 +9,22 @@ metadata:
 
 # Write README
 
-A README has one job above the others: take a reader who has never seen the project from clone to a running or used project, without asking anyone. Everything else in it earns its place by helping that reader understand or change the project. Length follows from the project, never from a target.
+A README takes a reader who has never seen the project from clone to a running or used project, without asking anyone. Length follows from the project.
 
-Two rules govern everything below:
+## Rules
 
-- **Document only what the repo shows.** Every command, env var, port, service, deploy target, badge and version comes from a file you read. Never recommend a tool or platform the project doesn't use. When something the reader needs is unknown, write a visible `TODO:` and list it in your report instead of guessing.
-- **Link to the source of truth instead of copying it.** A README that duplicates a schema, a full env list or an API reference is wrong by the next commit. Summarize and link.
+- **Document only what the repo shows.** Every command, env var, port, service, deploy step and version comes from a file you read. Leave out a section the repo has no facts for: with no deploy config, that means no Deployment section unless the user asks for one.
+- **Mark what you can't find.** When the reader needs a fact to install, run or use the project and the repo doesn't have it, such as whether the package is really published, write a visible `TODO:` instead of guessing or staying silent. Do the same in a section the user asked for.
+- **Follow the setup as a newcomer would.** Run the safe commands, in order, in a scratch copy, and trace the rest to the script or target that defines them. Never run one that deploys, deletes data or needs credentials.
+- **When sources disagree, document the path that works.** Docs, scripts, CI and code drift apart: check which one the code supports, and name the mismatch in your report.
+- **Update an existing README, don't regenerate it.** Fix what is stale and add what a newcomer is missing. Keep the rest: its voice, badges, section order, and content you can't verify but have no reason to doubt.
+- **Link to long reference material** such as schemas, full option lists or package READMEs instead of copying it.
 
-## Reference files
+Write to `README.md` at the project root unless the user named another path.
 
-- When identifying what kind of project this is and where each fact comes from, load [project-types.md](references/project-types.md).
-- When choosing and writing sections, load [sections.md](references/sections.md).
-- Before reporting back, load [verification.md](references/verification.md) and run its checks.
+## Report
 
-## 1. Read the repo
-
-Collect facts before writing a line. Read the manifests and lockfiles, scripts (`package.json` scripts, `Makefile`, `justfile`, `bin/`, task runners), CI workflows, `.env.example` and the env reads in the code, deploy config, existing docs and `CONTRIBUTING`, and the license. CI is the most reliable record of how the project is really installed, tested and built; prefer it over memory of how such projects usually work.
-
-Ask the user only when a gap blocks the README's main purpose, such as what the project is for when neither code nor docs say. Otherwise proceed and report the gaps.
-
-## 2. Decide: new README or update
-
-If a README exists, update it rather than regenerate it:
-
-- Keep what is still accurate, along with its voice, badges, section order and any content you can't verify but have no reason to doubt.
-- Fix what is stale: renamed scripts, moved files, changed versions, removed env vars, dead links.
-- Add what a newcomer is missing.
-
-Report the changes in a few lines afterwards. A rewrite nobody asked for loses context the author put there on purpose.
-
-## 3. Choose sections
-
-Pick the sections the project type needs (project-types.md) and the repo can support with facts (sections.md). Leave a section out when there is nothing true to put in it; an empty Deployment or Troubleshooting section is worse than none. Add a table of contents when the README runs past about 200 lines.
-
-## 4. Write
-
-- Open with what the project is and who it is for, in two or three sentences. No marketing adjectives: say what it does instead of calling it powerful or seamless.
-- Use plain words and one name per thing: if the CLI is `acme`, don't also call it "the tool" and "the binary". Write headings in sentence case and keep bold for the rare warning, not decoration.
-- Assume a fresh machine. State prerequisites with versions taken from the repo.
-- Make every command copy-pasteable, in a fenced block with a language hint, using the package manager the lockfile shows. Say what a command does when that isn't obvious, and show expected output when it helps the reader confirm success.
-- Use tables for reference material: env vars, scripts, options.
-- Keep explanation proportional: a library needs a usage example more than an architecture section; a service with several moving parts needs a short map of how they connect, drawn from code you traced.
-
-## 5. Verify and report
-
-Treat every command in the README as a test: run it, or trace it to the script, target or binary that defines it. A command that does neither comes out. Run the checks in verification.md. Then end your reply with a report of a few lines: what you wrote or changed (for an update, the stale items you fixed), which commands you ran and whether they passed, and every `TODO:` with what resolves it. Mention problems in the repo itself only when they block the README's instructions. Write to `README.md` at the project root unless the user named another path; put longer material in `docs/` only when the user asks for it.
+End with a few lines: what you wrote, or which stale items you fixed; which commands you ran and whether they passed; every mismatch you found in the repo; and every `TODO:`, with what would resolve it.
 
 ## Companion skills
 
