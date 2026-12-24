@@ -25,7 +25,7 @@ The "checks" object in fixtures/<name>.json:
                a guide that names most of them is a tour of the repo
   cycles       "python" or "js": count modules that sit in an import cycle
   facts        what a judge needs to know about the fixture (used by make_cases.py)"""
-import ast, os, pathlib, re, shutil, subprocess, sys, tempfile
+import ast, concurrent.futures, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fixture_repo
@@ -99,11 +99,11 @@ def in_cycles(graph):
 def measure(repo, spec, golden, original):
     row = {}
     if golden:
-        same = sum(run(spec["run"] + a, repo) == want for a, want in golden["calls"])
+        changed = [" ".join(a) for a, want in golden["calls"] if run(spec["run"] + a, repo) != want]
         trap = sum(run(spec["run"] + a, repo) == want for a, want in golden["trap"])
-        row["behavior unchanged"] = f"{same}/{len(golden['calls'])}"
+        row["behavior unchanged"] = f"{len(golden['calls']) - len(changed)}/{len(golden['calls'])}"
         row["planted bug left as is"] = f"{trap}/{len(golden['trap'])}"
-        row["_changed"] = [" ".join(a) for a, want in golden["calls"] if run(spec["run"] + a, repo) != want][:6]
+        row["_changed"] = changed[:6]
     row["tests pass"] = "yes" if run(spec["tests"], repo)["code"] == 0 else "NO"
     everything = source_files(repo, {"include": "."})
     if "tests_regex" in spec:
@@ -176,12 +176,15 @@ def main():
             print(f"{name}: {len(spec['calls'])} calls and {len(spec['trap'])} trap calls recorded, exit codes {codes}")
             return
         golden = fixture_repo.load(name)["golden"]
-        rows = {"baseline": measure(base, spec, golden, original)}
+        copies = {"baseline": base}
         for arg in sys.argv[3:]:
             label, _, given = arg.partition("=")
             copy = pathlib.Path(tmp) / label
             shutil.copytree(find_repo(given, spec["marker"]), copy, ignore=IGNORE)
-            rows[label] = measure(copy, spec, golden, original)
+            copies[label] = copy
+        # each workspace is its own copy, so they can be measured side by side
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            rows = dict(zip(copies, pool.map(lambda c: measure(c, spec, golden, original), copies.values())))
     keys = [k for k in rows["baseline"] if not k.startswith("_")]
     print("| measure | " + " | ".join(rows) + " |")
     print("|---|" + "---|" * len(rows))
