@@ -67,7 +67,7 @@ Generate the cases with `python3 evals/quality/make_cases.py`, then run one of t
 
 Each case is a realistic writing task:
 - **write-prose** (18 cases): explaining for a given audience (a performance deep-dive, a system explainer for newcomers, an incident write-up, a concept for non-engineers), tightening a draft without cutting what earns its place, turning notes into a post without inventing facts, de-slopping an about page, keeping uncertainty a source leaves open, a light edit that preserves an exact quote, a weekly update full of word-level tells, a PR body from given facts, a commit subject.
-- **write-readme** (8 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating.
+- **write-readme** (12 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating. Four harder cases, `hard-*`, have a tempting path that fails when you follow it: docs, Makefile and CI that contradict each other, a setup step and a required variable that show up only in CI, a gate that needs a second service running and an enrolled key first, and an existing README whose "preview" command deletes. Their fixtures run on the Python or Node.js standard library, so try the steps by hand after changing one.
 
 ```bash
 claude plugin eval . --tag quality-write-prose --tag quality-write-readme --runs 3 --ablation with-without \
@@ -146,10 +146,57 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 | Skill | With the plugin | Without |
 |---|---|---|
 | write-prose (18 cases) | 311/375 | 230/375 |
-| write-readme (8 cases) | 152/153 | 151/153 |
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
 
-The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about.
+In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about.
+
+#### write-readme on Opus 5.6
+
+Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the harder cases either:
+
+| Cases | Version 1.1.0 | Shortened skill | Without the plugin |
+|---|---|---|---|
+| The eight existing cases | 153/153 | 152/153 | 153/153 |
+| The four `hard-*` cases | 105/105 | 105/105 | 105/105 |
+| Total | 258/258 | 257/258 | 258/258 |
+| Mean cost per run, without the judge | $0.28 | $0.25 | $0.21 |
+
+- Because of this result the skill was cut from 60 lines and three reference files to 31 lines and none. No check separates the three columns, so the scores don't show which rules matter: what stayed is a judgment.
+- A first draft of the short version added an empty Deployment section in 4 of the 33 runs where nobody asked for one, and only one of those failed a check. The final version did so in none. "Not worse" covers only what the checks measure.
+- The scores use the current checks. Before that, version 1.1.0 scored 254/258 and the bare model 253/258. Every failure was on a check that a correct README could fail, in `python-lib-new-readme`, `deploy-section-without-config` and `preserve-quirky-readme`. Those checks were reworded. The fixture of `service-version-and-env-drift` was fixed too: its code didn't run on early Node.js 20 releases, so asking for a newer one was right but failed. Those four cases were rerun and replace the earlier runs; each column combines them with a full run of the rest.
+- All 198 runs finished, every run with the plugin loaded the skill, and no reply was judged too late. They cost $73.20 with the judge.
+
+#### write-prose on Opus 5.6
+
+18 cases, 3 runs each, version 1.1.0, $32.13 plus $0.64 to judge some checks again. The skill adds 7 points: 113, 107 and 111 of 125 in the three rounds, against 99, 103 and 103.
+
+| Case | With the plugin | Without |
+|---|---|---|
+| buried-lede-essay | 19/24 | 17/24 |
+| concise-commit-subject | 9/9 | 9/9 |
+| data-report-from-raw-findings | 27/30 | 21/30 |
+| de-ai-slop-about-page | 19/21 | 17/21 |
+| explain-concept-to-nontechnical | 18/21 | 16/21 |
+| explain-performance-deep-dive | 22/27 | 22/27 |
+| explain-system-for-newcomers | 22/24 | 23/24 |
+| incident-writeup-by-mechanism | 24/24 | 21/24 |
+| light-edit-preserve-quote | 9/9 | 9/9 |
+| notes-with-uncertain-evidence | 19/21 | 18/21 |
+| plain-words-engineering-update | 25/30 | 20/30 |
+| portable-aphorisms-pitch | 19/21 | 16/21 |
+| pr-template-facts | 9/9 | 9/9 |
+| product-feature-explanation | 18/21 | 18/21 |
+| reader-assignment-oped | 15/18 | 18/18 |
+| rewrite-draft-into-article | 18/21 | 18/21 |
+| strip-self-commentary | 18/24 | 15/24 |
+| tighten-keeps-earned-devices | 21/21 | 18/21 |
+| Total | 331/375 (88%) | 305/375 (81%) |
+
+- No run was lost, and every trace has one `result` event, so no late reply was judged. The skill loaded in 48 of the 54 runs with the plugin. In `light-edit-preserve-quote` and `concise-commit-subject` it never loaded, and every run in both arms passed every check.
+- **It helps** most in `data-report-from-raw-findings` (+6) and `plain-words-engineering-update` (+5), then in `incident-writeup-by-mechanism`, `portable-aphorisms-pitch`, `strip-self-commentary` and `tighten-keeps-earned-devices` (+3 each). In the texts themselves, all three runs with the plugin and none without gave the attack's scale in the incident write-up's opening paragraph, cut "our cleanest result" from the essay, and kept en dashes out of the weekly update.
+- **It makes no difference** in `explain-performance-deep-dive`, `product-feature-explanation`, `rewrite-draft-into-article` and the three short cases. Some checks fail in all three runs with the plugin although the skill has a rule for them: the count announcement ("Two open risks:"), the comment on a quote ("Everyone had the same complaint"), and the product piece's ending.
+- **It doesn't clearly hurt** any case. `reader-assignment-oped` scored 15/18 against 18/18, all on check 5 (no new scenes), but all six endings turn the draft's forecast ("You'll sit in your kitchen") into something that happened to the author. Judged again, check 5 failed in all three runs with the plugin and in two of three without. Both arms make the mistake, and the judge applied the check unevenly. In `rewrite-draft-into-article`, check 5 (nothing invented) passed in one of three runs with the plugin and in three without; judged again, in two and three.
+- **Eleven checks** fail in at least two of three runs in both arms. Judged again on one failing output per arm, two of them passed both times, so their wording is ambiguous: `explain-performance-deep-dive` check 2 (whether an introduction may name the N+1 problem before explaining it) and `plain-words-engineering-update` check 3 (whether naming the cache in the sentence before counts as attribution). `strip-self-commentary` check 4 asks for the task behind a quote, which the draft doesn't give. The other eight can be met from the source. No check has been reworded.
 
 #### write-tests on Opus 5.6
 
@@ -175,7 +222,7 @@ Ten cases, 3 runs each, version 1.1.0, $18.02 plus $0.43 to judge replies again.
 
 #### improve-codebase on Opus 5.6
 
-Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agent instructions and the one on young repos. $49.96 for the first nine cases with and without the plugin, $6.45 for the tenth, $34.12 for all ten after the change, and $1.28 to judge replies again.
+Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agent instructions and the one on young repos. The rule on agent instructions was narrowed later; see below. $49.96 for the first nine cases with and without the plugin, $6.45 for the tenth, $34.12 for all ten after the change, and $1.28 to judge replies again.
 
 | Case | Without | Before | After |
 |---|---|---|---|
@@ -195,6 +242,7 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 - **No clear gain by the 10-point rule.** On the nine cases version 1.3.0 adds 5.6 points and the changed version 7.2; on all ten the changed version adds 9.0. Most of it is in what the report says about the optional passes, and in the tenth case. The three audits show no gain. `improve-python-cli-no-answer` loses its 3 points without the plugin on a check that asks about the plugin's own optional passes.
 - **`score.py` barely separates the two.** Every run, with and without the plugin, kept all recorded outputs, apart from the bug fixes asked for in the all-passes case, left the planted bug alone unless asked to fix it, and changed nothing in an audit. The planted structural problems went away about equally often: one run without the plugin left 4 global flag uses on parcel, and one run without the plugin and one after the change left 7 outside uses of the shelf's stock.
 - **`improve-repo-for-agents`:** without the plugin and with the version before, 6 of 6 runs brought the tour in `AGENTS.md` up to date and made it longer (107 words to 184-258). After the change, 6 of 6 removed it and kept the test command and the three rules (72 words). A separate 3 runs after the change, $3.71, scored 29/30. The gain is in the two checks that restate the rule, so it shows that the rule is followed, not that agents get lost less.
+- **The rule was narrowed after that table was made:** the skill now removes an overview only when the user says agents or newcomers get lost, or asks to make the repo easier for them. For any other request it leaves the overview and proposes the removal. With the final wording `improve-repo-for-agents` scored 30/30 in 3 runs ($3.53). Two runs of a plain cleanup request on the same repo ($1.93) both left `AGENTS.md` as it was, proposed the removal and named the entries that don't exist. The other nine cases were not rerun: their repos have no instruction file.
 - **Replies judged too late:** in four `audit-warehouse-cli` runs, three without the plugin and one with version 1.3.0, a background command finished after the report and the judge read the short follow-up instead. Their reply checks were judged again on the full report, without saying which side it came from. As the eval scored them, the nine cases were 140/180 without and 163/180 before. As a control, 32 checks from four unaffected runs were judged again as well: 29 got the same verdict.
 - **`improve-warehouse-cli` went from 17/18 to 15/18** on one check, which asks how an import cycle was removed. A repeat of 3 runs ($3.24) scored 16/18, with the same miss. All 12 runs, on both sides, removed the cycles and said so; the reports after the change more often left out how (6 of 6, against 1 of 3 before). The check is also unclear: judged again, 5 of those 6 reports passed. The table keeps the first verdicts. The structure is no worse, and in the repeat too every recorded output is unchanged.
 - The sandbox can't install TypeScript, so runs never type-check claimbox.
