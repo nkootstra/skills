@@ -73,7 +73,7 @@
   "id": "service-version-and-env-drift",
   "prompt": "Write the README for this service.",
   "fixture": {
-   "package.json": "{\n  \"name\": \"invoice-worker\",\n  \"private\": true,\n  \"engines\": { \"node\": \">=20\" },\n  \"scripts\": {\n    \"dev\": \"node --watch src/index.js\",\n    \"start\": \"node src/index.js\",\n    \"test\": \"node --test\"\n  },\n  \"dependencies\": { \"pg\": \"^8.13.0\", \"stripe\": \"^17.0.0\" }\n}\n",
+   "package.json": "{\n  \"name\": \"invoice-worker\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"engines\": { \"node\": \">=20\" },\n  \"scripts\": {\n    \"dev\": \"node --watch src/index.js\",\n    \"start\": \"node src/index.js\",\n    \"test\": \"node --test\"\n  },\n  \"dependencies\": { \"pg\": \"^8.13.0\", \"stripe\": \"^17.0.0\" }\n}\n",
    "yarn.lock": "# yarn lockfile v1\n",
    ".nvmrc": "18\n",
    ".env.example": "DATABASE_URL=postgres://localhost:5432/invoices\n",
