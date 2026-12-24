@@ -145,11 +145,26 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 | Skill | With the plugin | Without |
 |---|---|---|
 | write-prose (18 cases) | 311/375 | 230/375 |
-| write-readme (8 cases) | 152/153 | 151/153 |
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
 | improve-codebase (9 cases) | 176/177 | not run |
 
-The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+
+#### write-readme on Opus 5.6
+
+Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the harder cases either:
+
+| Cases | Version 1.1.0 | Shortened skill | Without the plugin |
+|---|---|---|---|
+| The eight existing cases | 153/153 | 152/153 | 153/153 |
+| The four `hard-*` cases | 105/105 | 105/105 | 105/105 |
+| Total | 258/258 | 257/258 | 258/258 |
+| Mean cost per run, without the judge | $0.28 | $0.25 | $0.21 |
+
+- Because of this result the skill was cut from 60 lines and three reference files to 31 lines and none. No check separates the three columns, so the scores don't show which rules matter: what stayed is a judgment.
+- A first draft of the short version added an empty Deployment section in 4 of the 33 runs where nobody asked for one, and only one of those failed a check. The final version did so in none. "Not worse" covers only what the checks measure.
+- The scores use the current checks. Before that, version 1.1.0 scored 254/258 and the bare model 253/258. Every failure was on a check that a correct README could fail, in `python-lib-new-readme`, `deploy-section-without-config` and `preserve-quirky-readme`. Those checks were reworded. The fixture of `service-version-and-env-drift` was fixed too: its code didn't run on early Node.js 20 releases, so asking for a newer one was right but failed. Those four cases were rerun and replace the earlier runs; each column combines them with a full run of the rest.
+- All 198 runs finished, every run with the plugin loaded the skill, and no reply was judged too late. They cost $73.20 with the judge.
 
 #### write-prose on Opus 5.6
 
