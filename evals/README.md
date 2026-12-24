@@ -147,7 +147,7 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
 | improve-codebase (9 cases) | 176/177 | not run |
 
-The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The sixth write-tests case, the lost write, has no with/without result yet.
+The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The sixth write-tests case, the lost write, has no with/without result yet. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
 
 #### improve-codebase in detail
 
