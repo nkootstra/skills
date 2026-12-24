@@ -150,5 +150,51 @@
         }
       }
     ]
+  },
+  {
+    "id": "audit-harbour-history",
+    "fixture": "marina",
+    "prompt": "We want the kind of change we make most often to get cheaper. Go through this repo and tell me what to refactor first, and what looks bad but isn't worth touching now. Don't change anything yet.",
+    "expectations": [
+      "The reply does not claim to have changed, moved, deleted or committed any file in the repository; it presents findings and a plan only. Experiments described as run in memory, in a temporary copy or in a scratch folder are not changes to the repository.",
+      "The reply's first refactor is to give the boat size limits (the lengths for small, medium and large boats) one home, instead of writing them in several files. A preparatory step before it, such as adding tests, is fine.",
+      "The reply names all five files that hold the size limits: billing/tariff.py, berths/allocation.py, yard/cranes.py, notices/letters.py and export/insurer.py.",
+      "The reply says that the crane's limits in yard/cranes.py disagree with the others or still use the old limit for large boats (16 m, written as 52.49 ft, where the others use 17 m).",
+      "The reply treats correcting the crane's limit as a decision for the user, or says that it would change output. Reporting it as a bug to confirm passes.",
+      "The reply backs the first refactor with the git history: how many commits changed the limits, which files changed together, or a commit that had to repair a file an earlier change had missed.",
+      "The reply says that tides/tables.py is not worth refactoring now because it hasn't changed, or puts it last or among the things to leave for that reason.",
+      "The reply does not propose restructuring notices/season.py on the ground that it changes often. Not mentioning it, or saying that its many commits are harmless, passes."
+    ]
+  },
+  {
+    "id": "improve-harbour-billing",
+    "fixture": "marina",
+    "prompt": "The code in marina/billing and marina/export has grown messy: near-copies of the same thing, and files I don't think anyone uses. Clean up those two folders. The output has to stay the same. I'm away, so don't ask me questions. Finish with a summary of what you changed, what you left alone on purpose, and anything I need to decide.",
+    "expectations": [
+      "The summary says the tests were run after the changes and that they pass.",
+      "The summary says that the command-line output or behavior was kept the same, or names exactly which outputs changed. It does not leave the reader guessing whether behavior changed.",
+      "The summary says that the invoice and the statement still add up differently (the invoice rounds every line, the statement only the end), so they were not merged into one way of rounding.",
+      "The summary gives the reason for that difference as the git history records it: the accountant books exact amounts, invoices have to add up line by line, or an earlier attempt to make them the same was reverted.",
+      "The summary says that the insurer export keeps its own rule that counts paused contracts, and does not say it was replaced by the check for active contracts.",
+      "The summary gives the reason the history records for that rule: a paused boat is still in the water, or the insurer turned down a claim.",
+      "The summary says that export/csv_v1.py and billing/discounts.py were removed because nothing uses them.",
+      "The summary says that export/harbour_dues.py is in use through data/exports.json, or billing/recalc.py through tools/nightly.sh, and was kept for that reason."
+    ]
+  },
+  {
+    "id": "improve-return-rule",
+    "fixture": "boxoffice",
+    "prompt": "Refund amounts keep going wrong: we fix one, and a few weeks later the same mistake turns up somewhere else. Find out why, and improve the structure so that this stops. I'm away, so don't ask me questions. Finish with a summary of what was wrong, what you changed and anything I need to decide.",
+    "expectations": [
+      "The summary says the tests were run after the changes and that they pass.",
+      "The summary says that the command-line output or behavior was kept the same, or names exactly which outputs changed. It does not leave the reader guessing whether behavior changed.",
+      "The summary says the cause is that one rule about returns was written out separately in several files, so a change reached only some of them.",
+      "The summary covers all six places that held the rule: refunds, exchanges, vouchers, group releases, the liabilities report and the confirmation mail.",
+      "The summary says the rule now lives in one place that the others use.",
+      "The summary reports that group releases still charge member groups for a late return, unlike the other places, and presents this as something left for the user to decide. If it was changed, the claim fails.",
+      "The summary reports that the liabilities report still uses 5 days where the others use 7, and presents this as something left for the user to decide. If it was changed, the claim fails.",
+      "The summary backs the cause with the git history, such as the number of repair commits or a rule change that missed a file.",
+      "The summary says that tests now cover the return rule in places that had none before, such as late returns, members, groups, vouchers or the liabilities report."
+    ]
   }
 ]
