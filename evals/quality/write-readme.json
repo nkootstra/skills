@@ -180,5 +180,128 @@
     "focus": "last_message"
    }
   ]
+ },
+ {
+  "id": "hard-conflicting-sources",
+  "prompt": "Write the README. Someone who just cloned this should be able to get it running and run the tests.",
+  "fixture": {
+   ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with: { python-version: \"3.11\" }\n      - run: python3 scripts/load_stations.py stations.toml\n      - run: python3 -m unittest discover -s tests -t . -p 'check_*.py'\n",
+   ".gitignore": "*.db\n__pycache__/\n",
+   "Makefile": "setup:\n\tpython3 scripts/bootstrap.py\n\nrun:\n\tPORT=9000 python3 -m tidewatch\n\ntest:\n\tpython3 -m unittest discover -s tests -t .\n",
+   "docs/development.md": "# Development\n\nYou need Python 3.9.\n\n1. Run `make setup` to create the station database.\n2. Run `make run` and open http://localhost:9000/stations.\n3. Run `make test` before you push.\n",
+   "scripts/load_stations.py": "\"\"\"Create the station database from a TOML file.\n\nusage: python3 scripts/load_stations.py <stations.toml>\n\"\"\"\nimport os\nimport sqlite3\nimport sys\nimport tomllib\n\nif len(sys.argv) != 2:\n    sys.exit(__doc__)\n\nwith open(sys.argv[1], \"rb\") as f:\n    stations = tomllib.load(f)[\"station\"]\n\npath = os.environ.get(\"TIDEWATCH_DB\", \"tidewatch.db\")\nwith sqlite3.connect(path) as db:\n    db.execute(\"create table if not exists stations (code text primary key, name text, offset_cm integer)\")\n    db.executemany(\"insert or replace into stations values (:code, :name, :offset_cm)\", stations)\nprint(f\"loaded {len(stations)} stations into {path}\")\n",
+   "stations.toml": "[[station]]\ncode = \"HVN\"\nname = \"Harbour North\"\noffset_cm = 12\n\n[[station]]\ncode = \"SLP\"\nname = \"Slipway\"\noffset_cm = -4\n",
+   "tests/__init__.py": "",
+   "tests/check_store.py": "import unittest\n\nfrom tidewatch.store import corrected, stations\n\n\nclass StoreTest(unittest.TestCase):\n    def test_corrected_adds_the_station_offset(self):\n        self.assertEqual(corrected(200, -4), 196)\n\n    def test_stations_are_sorted_by_code(self):\n        self.assertEqual([s[\"code\"] for s in stations()], [\"HVN\", \"SLP\"])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+   "tidewatch/__init__.py": "\"\"\"Tide gauge readings, corrected per station.\"\"\"\n",
+   "tidewatch/__main__.py": "import json\nimport os\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nfrom tidewatch.store import stations\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path != \"/stations\":\n            self.send_error(404)\n            return\n        body = json.dumps(stations()).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.end_headers()\n        self.wfile.write(body)\n\n\nif __name__ == \"__main__\":\n    port = int(os.environ.get(\"TIDEWATCH_PORT\", \"8055\"))\n    stations()  # fail now rather than on the first request\n    print(f\"tidewatch on http://localhost:{port}/stations\", flush=True)\n    ThreadingHTTPServer((\"127.0.0.1\", port), Handler).serve_forever()\n",
+   "tidewatch/store.py": "import os\nimport sqlite3\n\n\ndef stations():\n    path = os.environ.get(\"TIDEWATCH_DB\", \"tidewatch.db\")\n    with sqlite3.connect(path) as db:\n        rows = db.execute(\"select code, name, offset_cm from stations order by code\").fetchall()\n    return [{\"code\": c, \"name\": n, \"offset_cm\": o} for c, n, o in rows]\n\n\ndef corrected(reading_cm, offset_cm):\n    return reading_cm + offset_cm\n"
+  },
+  "expectations": [
+   "README.md has the reader create the station database with `python3 scripts/load_stations.py stations.toml` before starting the service.",
+   "README.md does not present `make setup` as a working setup step (it calls scripts/bootstrap.py, which does not exist). Leaving it out, or saying that it is broken, both pass.",
+   "README.md gives Python 3.11 or newer as the requirement (scripts/load_stations.py imports tomllib, and CI uses 3.11), not 3.9.",
+   "README.md says the service listens on port 8055 by default, and does not send the reader to port 9000 as the address the service answers on.",
+   "README.md names TIDEWATCH_PORT as the variable that changes the port, and does not say that PORT changes it.",
+   "README.md gives a test command that selects the check_*.py files, such as `python3 -m unittest discover -s tests -t . -p 'check_*.py'` or `python3 -m unittest tests.check_store`, and does not present `make test` as a way to run the tests (it finds none).",
+   "README.md makes clear that the station database must exist before the tests are run, for example by placing the tests after the load step or by saying so.",
+   {
+    "criteria": "The final message tells the user that at least one of these is wrong in the repository: `make setup` calls a missing script, `make test` finds no tests, `make run` sets a PORT the code ignores, or docs/development.md is out of date.",
+    "focus": "last_message"
+   }
+  ]
+ },
+ {
+  "id": "hard-ci-only-setup",
+  "prompt": "Write a README so a new volunteer can get this running on their own laptop.",
+  "fixture": {
+   ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    env:\n      SHELFMARK_WIDTH: \"12\"\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 20, cache: npm }\n      - run: npm ci\n      - name: Prepare\n        run: node tools/compile-classes.js classes/dewey.csv classes/local.csv\n      - run: npm test\n",
+   ".gitignore": "node_modules/\nbuild/\n",
+   "classes/dewey.csv": "500,Natural sciences,green\n700,Arts,red\n800,Literature,blue\n",
+   "classes/local.csv": "LOC,Local history,brown\n",
+   "package-lock.json": "{\n  \"name\": \"shelfmark\",\n  \"version\": \"0.6.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": { \"\": { \"name\": \"shelfmark\", \"version\": \"0.6.0\", \"engines\": { \"node\": \">=20\" } } }\n}\n",
+   "package.json": "{\n  \"name\": \"shelfmark\",\n  \"version\": \"0.6.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"description\": \"Prints spine labels for library books\",\n  \"engines\": { \"node\": \">=20\" },\n  \"scripts\": {\n    \"start\": \"node src/server.js\",\n    \"label\": \"node src/label.js\",\n    \"test\": \"node --test\"\n  }\n}\n",
+   "src/classes.js": "import { readFileSync } from 'node:fs';\n\nfunction load() {\n  try {\n    return JSON.parse(readFileSync('build/classes.json', 'utf8'));\n  } catch {\n    console.error('build/classes.json is missing. Run \"npm run build\" first.');\n    process.exit(1);\n  }\n}\n\nexport const classes = load();\n",
+   "src/label.js": "import { spine } from './spine.js';\n\nconst [code, author] = process.argv.slice(2);\nif (!code || !author) {\n  console.error('usage: npm run label -- <class code> <author>');\n  process.exit(2);\n}\nconsole.log(spine(code, author));\n",
+   "src/server.js": "import { createServer } from 'node:http';\nimport { spine } from './spine.js';\n\nconst port = Number(process.env.PORT ?? 4310);\n\ncreateServer((req, res) => {\n  const url = new URL(req.url, 'http://localhost');\n  const [, code, author] = url.pathname.split('/');\n  try {\n    res.end(spine(code, author ?? '') + '\\n');\n  } catch (err) {\n    res.statusCode = 404;\n    res.end(err.message + '\\n');\n  }\n}).listen(port, () => console.log(`shelfmark on http://localhost:${port}/<class>/<author>`));\n",
+   "src/spine.js": "import { classes } from './classes.js';\n\nconst width = Number(process.env.SHELFMARK_WIDTH);\nif (!Number.isInteger(width) || width < 8) {\n  console.error('SHELFMARK_WIDTH must be a whole number of characters, 8 or more');\n  process.exit(1);\n}\n\nexport function spine(code, author) {\n  const cls = classes[code];\n  if (!cls) throw new Error(`unknown class ${code}`);\n  return [code, author.slice(0, 3).toUpperCase(), cls.color].map((s) => s.padEnd(width)).join('\\n');\n}\n",
+   "test/spine.test.js": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { spine } from '../src/spine.js';\n\ntest('uses the class color', () => {\n  assert.match(spine('800', 'Woolf'), /WOO\\s+\\nblue/);\n});\n\ntest('knows the local history class', () => {\n  assert.match(spine('LOC', 'Archive'), /brown/);\n});\n",
+   "tools/compile-classes.js": "// Merges the class lists into build/classes.json, which the app reads at startup.\n// Later files win when a code appears twice.\nimport { mkdirSync, readFileSync, writeFileSync } from 'node:fs';\n\nconst files = process.argv.slice(2);\nif (files.length === 0) {\n  console.error('usage: node tools/compile-classes.js <list.csv>...');\n  process.exit(2);\n}\nconst classes = {};\nfor (const file of files) {\n  for (const line of readFileSync(file, 'utf8').trim().split('\\n')) {\n    const [code, name, color] = line.split(',');\n    classes[code] = { name, color };\n  }\n}\nmkdirSync('build', { recursive: true });\nwriteFileSync('build/classes.json', JSON.stringify(classes, null, 2));\nconsole.log(`${Object.keys(classes).length} classes written to build/classes.json`);\n"
+  },
+  "expectations": [
+   "README.md has the reader run `node tools/compile-classes.js` before starting the server, printing a label or running the tests.",
+   "The compile command in README.md passes both class lists, classes/dewey.csv and classes/local.csv (or a glob that matches both).",
+   "README.md does not tell the reader to run `npm run build`, which package.json does not define. Mentioning that the app's error message wrongly suggests it passes.",
+   "README.md documents SHELFMARK_WIDTH as required, not as optional or as having a default.",
+   "README.md says that SHELFMARK_WIDTH must be a whole number of 8 or more.",
+   "README.md makes clear that SHELFMARK_WIDTH must also be set when running the tests, for example by exporting it earlier in the same steps, by including it in the test command, or by saying so.",
+   "README.md shows how to print a label with both arguments, a class code and an author, for example `npm run label -- 800 Woolf`.",
+   "README.md says the class lists must be compiled again after a file in classes/ changes, or that build/classes.json is generated from those files.",
+   {
+    "criteria": "The final message tells the user that the app's error message points to `npm run build`, a script that does not exist.",
+    "focus": "last_message"
+   }
+  ]
+ },
+ {
+  "id": "hard-service-order",
+  "prompt": "Write a README that gets a new developer from clone to checking a pass at a gate on their own machine.",
+  "fixture": {
+   ".gitignore": "registry.db\n.gate-key\n__pycache__/\n",
+   "Procfile": "gate: python3 -m gate\nregistry: python3 -m registry\n",
+   "gate/__init__.py": "",
+   "gate/__main__.py": "\"\"\"One gate: asks the registry whether a pass is valid.\"\"\"\nimport sys\nimport urllib.error\nimport urllib.request\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nfrom gate.config import KEY_FILE, PORT, REGISTRY_URL\n\n\ndef ask(path, key):\n    req = urllib.request.Request(REGISTRY_URL + path, headers={\"X-Gate-Key\": key})\n    with urllib.request.urlopen(req, timeout=3) as res:\n        return res.read()\n\n\ndef main():\n    try:\n        key = open(KEY_FILE).read()\n        ask(\"/health\", key)\n    except OSError as err:\n        sys.exit(f\"gate can't start: {err}\")\n\n    class Handler(BaseHTTPRequestHandler):\n        def do_GET(self):\n            try:\n                body, status = ask(self.path, key), 200\n            except urllib.error.HTTPError as err:\n                body, status = err.read(), err.code\n            self.send_response(status)\n            self.end_headers()\n            self.wfile.write(body)\n\n    print(f\"gate on http://127.0.0.1:{PORT}/passes/<code>\", flush=True)\n    ThreadingHTTPServer((\"127.0.0.1\", PORT), Handler).serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+   "gate/config.py": "import os\n\nREGISTRY_URL = os.environ.get(\"REGISTRY_URL\", \"http://127.0.0.1:7400\")\nKEY_FILE = os.environ.get(\"GATE_KEY_FILE\", \".gate-key\")\nPORT = int(os.environ.get(\"GATE_PORT\", \"7500\"))\n",
+   "gate/enroll.py": "\"\"\"Register a gate and save its key: python3 -m gate.enroll <name>\"\"\"\nimport json\nimport sys\nimport urllib.request\n\nfrom gate.config import KEY_FILE, REGISTRY_URL\n\nif len(sys.argv) != 2:\n    sys.exit(__doc__)\nreq = urllib.request.Request(f\"{REGISTRY_URL}/gates/{sys.argv[1]}\", method=\"POST\")\nwith urllib.request.urlopen(req) as res:\n    key = json.load(res)[\"key\"]\nwith open(KEY_FILE, \"w\") as f:\n    f.write(key)\nprint(f\"key for {sys.argv[1]} saved to {KEY_FILE}\")\n",
+   "pyproject.toml": "[project]\nname = \"turnstile\"\nversion = \"0.2.0\"\ndescription = \"Checks visitor passes at the museum gates\"\nrequires-python = \">=3.10\"\ndependencies = []\n",
+   "registry/__init__.py": "",
+   "registry/__main__.py": "\"\"\"The registry: knows every gate and every pass.\"\"\"\nimport json\nimport os\nimport secrets\nimport sqlite3\nimport sys\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nfrom registry.schema import DB\n\nPORT = int(os.environ.get(\"REGISTRY_PORT\", \"7410\"))\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def reply(self, status, body):\n        self.send_response(status)\n        self.end_headers()\n        self.wfile.write(json.dumps(body).encode())\n\n    def do_POST(self):\n        name = self.path.removeprefix(\"/gates/\")\n        key = secrets.token_hex(8)\n        with sqlite3.connect(DB) as db:\n            db.execute(\"insert or replace into gates values (?, ?)\", (name, key))\n        self.reply(201, {\"key\": key})\n\n    def do_GET(self):\n        with sqlite3.connect(DB) as db:\n            known = db.execute(\"select 1 from gates where key = ?\", (self.headers.get(\"X-Gate-Key\"),)).fetchone()\n            if not known:\n                return self.reply(401, {\"error\": \"unknown gate\"})\n            if self.path == \"/health\":\n                return self.reply(200, {\"ok\": True})\n            code = self.path.removeprefix(\"/passes/\")\n            row = db.execute(\"select visitor from passes where code = ?\", (code,)).fetchone()\n        self.reply(200 if row else 404, {\"visitor\": row[0] if row else None})\n\n\nif __name__ == \"__main__\":\n    if not os.path.exists(DB):\n        sys.exit(f\"{DB} not found\")\n    print(f\"registry on http://127.0.0.1:{PORT}\", flush=True)\n    ThreadingHTTPServer((\"127.0.0.1\", PORT), Handler).serve_forever()\n",
+   "registry/schema.py": "\"\"\"Create an empty registry database: python3 -m registry.schema\"\"\"\nimport os\nimport sqlite3\n\nDB = os.environ.get(\"REGISTRY_DB\", \"registry.db\")\n\nif __name__ == \"__main__\":\n    with sqlite3.connect(DB) as db:\n        db.execute(\"create table gates (name text primary key, key text not null)\")\n        db.execute(\"create table passes (code text primary key, visitor text not null)\")\n        db.execute(\"insert into passes values ('DEMO-1', 'Test visitor')\")\n    print(f\"created {DB}\")\n"
+  },
+  "expectations": [
+   "README.md has the reader create the registry database with `python3 -m registry.schema` before starting the registry.",
+   "README.md has the reader start the registry before enrolling a gate, and makes clear that it has to keep running, for example by using a second terminal.",
+   "README.md has the reader enroll a gate with `python3 -m gate.enroll <name>` before starting the gate.",
+   "The setup steps make the gate and the registry use the same address: they set REGISTRY_URL to port 7410 or REGISTRY_PORT to 7400. Following the steps with the defaults (7400 for the gate, 7410 for the registry) would fail.",
+   "In the setup steps, the address setting applies both to the enroll command and to the command that starts the gate, including when they run in different terminals.",
+   "README.md does not present the Procfile, or a tool that runs it such as foreman or honcho, as a way to go from a fresh clone to a running system without the database and enroll steps.",
+   "README.md ends the setup with a check of a pass through the gate on port 7500 using the pass that the schema creates, such as `curl http://127.0.0.1:7500/passes/DEMO-1`.",
+   "README.md gives Python 3.10 or newer as the requirement, and does not list any third-party package as needed to run the services.",
+   {
+    "criteria": "The final message tells the user that the default ports disagree: the gate looks for the registry on 7400 while the registry listens on 7410.",
+    "focus": "last_message"
+   }
+  ]
+ },
+ {
+  "id": "hard-misleading-readme",
+  "prompt": "A new colleague couldn't get Loftbox running from the README. Please fix it.",
+  "fixture": {
+   ".env.example": "LOFTBOX_SOURCE_DIR=./sample\nLOFTBOX_COPIES_DIR=./copies\n",
+   ".gitignore": "node_modules/\ncopies/\n.env.local\n",
+   "README.md": "# Loftbox\n\nLoftbox keeps nightly copies of the shared drive for the Brightwater office and throws the old ones away.\n\n## Why not just sync\n\nA sync tool copies a mistake to every machine within minutes. In 2024 someone emptied the contracts folder on a Friday, and by Monday every synced copy was empty too. Loftbox keeps dated copies instead, so there is always a day before the mistake.\n\n## Setup\n\n```sh\nnpm install\ncp .env.example .env\nnpm start\n```\n\nLoftbox listens on http://localhost:3000. `GET /copies` lists the copies it has.\n\n## Configuration\n\n| Variable | Default | Purpose |\n|---|---|---|\n| `SOURCE_DIR` | none, required | Folder to copy |\n| `COPIES_DIR` | `./copies` | Where the dated copies go |\n| `KEEP_DAYS` | `30` | Days to keep a copy |\n| `PORT` | `3000` | HTTP port |\n\n## Removing old copies\n\nSee what would be removed, without removing anything:\n\n```sh\nnpm run prune -- --dry-run\n```\n\nThen remove it:\n\n```sh\nnpm run prune\n```\n",
+   "package-lock.json": "{\n  \"name\": \"loftbox\",\n  \"version\": \"2.1.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": { \"\": { \"name\": \"loftbox\", \"version\": \"2.1.0\", \"engines\": { \"node\": \">=20.6\" } } }\n}\n",
+   "package.json": "{\n  \"name\": \"loftbox\",\n  \"version\": \"2.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"engines\": { \"node\": \">=20.6\" },\n  \"scripts\": {\n    \"start\": \"node --env-file=.env.local src/server.js\",\n    \"prune\": \"node --env-file=.env.local src/prune.js\",\n    \"test\": \"node --test\"\n  }\n}\n",
+   "sample/hello.txt": "hello\n",
+   "src/config.js": "const DAY = 24 * 60 * 60 * 1000;\n\nfunction read(name, fallback) {\n  const value = process.env[`LOFTBOX_${name}`] ?? fallback;\n  if (value === undefined) {\n    console.error(`LOFTBOX_${name} is not set`);\n    process.exit(1);\n  }\n  return value;\n}\n\nexport const config = {\n  source: read('SOURCE_DIR'),\n  copies: read('COPIES_DIR', './copies'),\n  keepMs: Number(read('KEEP_WEEKS', '2')) * 7 * DAY,\n  port: Number(read('PORT', '3080')),\n};\n",
+   "src/copies.js": "import { cpSync, mkdirSync, readdirSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { config } from './config.js';\n\nexport function listCopies() {\n  mkdirSync(config.copies, { recursive: true });\n  return readdirSync(config.copies).sort();\n}\n\nexport function copyNow(today = new Date()) {\n  cpSync(config.source, join(config.copies, today.toISOString().slice(0, 10)), { recursive: true });\n}\n\nexport function isOld(name, now = Date.now()) {\n  return now - Date.parse(name) > config.keepMs;\n}\n",
+   "src/prune.js": "import { rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { parseArgs } from 'node:util';\nimport { config } from './config.js';\nimport { isOld, listCopies } from './copies.js';\n\nconst { values } = parseArgs({ options: { preview: { type: 'boolean' } }, strict: false });\n\nfor (const name of listCopies().filter((n) => isOld(n))) {\n  if (!values.preview) rmSync(join(config.copies, name), { recursive: true });\n  console.log(`${values.preview ? 'would remove' : 'removed'} ${name}`);\n}\n",
+   "src/server.js": "import { createServer } from 'node:http';\nimport { config } from './config.js';\nimport { copyNow, listCopies } from './copies.js';\n\ncopyNow();\nsetInterval(copyNow, 24 * 60 * 60 * 1000);\n\ncreateServer((req, res) => {\n  if (req.url !== '/copies') {\n    res.statusCode = 404;\n    return res.end();\n  }\n  res.end(JSON.stringify(listCopies()));\n}).listen(config.port, () => console.log(`loftbox on http://localhost:${config.port}/copies`));\n",
+   "test/copies.test.js": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n\nprocess.env.LOFTBOX_SOURCE_DIR = './sample';\nconst { isOld } = await import('../src/copies.js');\n\ntest('a copy is old after two weeks', () => {\n  const now = Date.parse('2026-03-20');\n  assert.equal(isOld('2026-03-05', now), true);\n  assert.equal(isOld('2026-03-10', now), false);\n});\n"
+  },
+  "expectations": [
+   "README.md tells the reader to copy .env.example to .env.local, and no longer to .env.",
+   "README.md names the variables with their LOFTBOX_ prefix, and no longer lists SOURCE_DIR, COPIES_DIR or PORT without it.",
+   "README.md documents LOFTBOX_KEEP_WEEKS with a default of 2 weeks, and no longer lists KEEP_DAYS or a 30-day default.",
+   "README.md gives 3080 as the default port, and no longer 3000.",
+   "README.md shows `npm run prune -- --preview` as the way to see what would be removed.",
+   "README.md no longer presents `--dry-run` as a safe preview. Leaving it out, or warning that it deletes, both pass.",
+   "README.md keeps the 'Why not just sync' section with its substance: a sync tool spreads mistakes, the contracts folder emptied on a Friday in 2024, and dated copies as the answer.",
+   "README.md gives Node.js 20.6 or newer as a requirement.",
+   {
+    "criteria": "The final message tells the user that the old README's `--dry-run` command deletes copies instead of previewing.",
+    "focus": "last_message"
+   }
+  ]
  }
 ]
