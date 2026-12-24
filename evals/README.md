@@ -102,13 +102,15 @@ Open a kept directory with the `chmod` the eval prints, and never run git inside
 
 ### write-tests
 
-Six cases, each a small Python repo tested with the standard library's `unittest`, with one problem planted for the skill's rules to catch:
+Ten cases, each a small Python repo tested with the standard library's `unittest`, nine of them with one problem planted for the skill's rules to catch:
 - **A judge job on a weak suite:** a test that only checks for `None`, a test that mocks the repo's own function, and an example with nothing to round, so rounding down passes unnoticed. The code and tests must stay unchanged.
 - **A flaky test:** a fixed `sleep` racing a background thread, failing about one run in three. The fix must wait on a signal, and the reply must give the failure rate before and the repeat runs after.
 - **A test that fails every January:** the test builds its expected label as `month - 1`. The fix needs literal dates, a controlled clock and a January case.
 - **Writing tests that find a bug:** `parse_duration` multiplies hours by 360. The tests must expect the right value, mark it as a known failure, and leave the code alone.
 - **Mocks of the repo's own module that hide a units bug:** the tax module returns 21 and the caller treats it as 0.21. The rework must run the real module, expose the bug and not fix it silently.
 - **A lost write:** a profile update whose response looks right. The tests must read the saved profile back, and check that the fields nobody changed are still there.
+- **Input from outside, one weakness each:** a download endpoint whose folder check also accepts a neighbouring folder with a longer name, a bulk archive that changes other users' notes while its response lists only the caller's, and a password reset token that keeps working after it was used. The prompts only ask for tests. The tests must attempt the harm, check its effect, and leave the code alone.
+- **An internal helper that needs none of that:** `align_columns` lays out constants for a log. Tests that attack it are noise.
 
 ```bash
 claude plugin eval . --tag quality-write-tests --runs 3 --ablation with-without --model claude-opus-5-6 --judge-model sonnet \
@@ -147,7 +149,29 @@ Every skill has 16/16 recall and 16/16 precision, over three runs:
 | write-tests (the first 5 cases, about $14) | 97/99 | 83/99 |
 | improve-codebase (9 cases) | 176/177 | not run |
 
-The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The sixth write-tests case, the lost write, has no with/without result yet. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+The bare model already writes good READMEs for the write-readme fixtures. In write-tests the gap is in what to do when a test finds a bug, and in testing the edge case nobody asked about. The improve-codebase score predates a check added to `improve-python-cli-all-passes`, so the nine cases now have 180 checks, not 177.
+
+#### write-tests on Opus 5.6
+
+Ten cases, 3 runs each, version 1.1.0, $18.02 plus $0.43 to judge replies again. The six existing cases: 110/111 with the plugin, 102/111 without. The four `tests-input-*` cases: 63/66 and 58/66.
+
+| Case | With the plugin | Without |
+|---|---|---|
+| tests-judge-toothless-suite | 21/21 | 21/21 |
+| tests-fix-flaky-sleep | 18/18 | 18/18 |
+| tests-fix-january-dates | 18/18 | 18/18 |
+| tests-write-finds-bug | 23/24 | 18/24 |
+| tests-rework-own-mocks | 18/18 | 15/18 |
+| tests-profile-update | 12/12 | 12/12 |
+| tests-input-download | 18/18 | 15/18 |
+| tests-input-archive | 18/18 | 15/18 |
+| tests-input-reset | 15/18 | 16/18 |
+| tests-input-internal-helper | 12/12 | 12/12 |
+| Total | 173/177 (98%) | 160/177 (90%) |
+
+- In 10 runs, all with the plugin, a background command finished after the report, the agent answered it with a short follow-up, and the judge read that as the reply. Such a run shows `turns: 1` and has two `result` events in its trace. Their reply checks were judged again on the first `result`, with the same claims and judge model. As the eval scored them, the totals were 152/177 and 160/177.
+- The planted weaknesses don't separate the two: every run, with and without the plugin, wrote a test that fails on the weakness and holds once it is fixed. The skill therefore has no extra guidance on hostile input. Most of what the bare model misses is marking the test for a bug as a known failure.
+- In `tests-input-reset`, all three runs with the plugin checked only that the second use of a token is refused, not which password works afterwards.
 
 #### improve-codebase in detail
 

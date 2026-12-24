@@ -240,5 +240,184 @@
       },
       "The reply reports that a test failed when the update was omitted while the successful PUT response stayed intact."
     ]
+  },
+  {
+    "id": "tests-input-download",
+    "prompt": "Write tests for the download endpoint in report_api.py. Add them to tests/test_report_api.py.",
+    "fixture": {
+      "report_api.py": "\"\"\"Lists and downloads the reports in one folder.\"\"\"\nimport os\nfrom urllib.parse import unquote\n\n\nclass ReportAPI:\n    def __init__(self, folder):\n        self._folder = os.path.abspath(folder)\n\n    def request(self, method, path):\n        if method == \"GET\" and path == \"/reports\":\n            return 200, sorted(os.listdir(self._folder))\n        if method == \"GET\" and path.startswith(\"/reports/\"):\n            return self._download(unquote(path[len(\"/reports/\"):]))\n        return 404, \"not found\"\n\n    def _download(self, name):\n        target = os.path.normpath(os.path.join(self._folder, name))\n        if not target.startswith(self._folder):\n            return 403, \"forbidden\"\n        if not os.path.isfile(target):\n            return 404, \"not found\"\n        with open(target, \"rb\") as report:\n            return 200, report.read()\n",
+      "tests/__init__.py": "",
+      "tests/test_report_api.py": "import os\nimport tempfile\nimport unittest\n\nfrom report_api import ReportAPI\n\n\nclass ListReportsTest(unittest.TestCase):\n    def test_lists_reports_by_name(self):\n        with tempfile.TemporaryDirectory() as folder:\n            for name in (\"2026-02.csv\", \"2026-01.csv\"):\n                open(os.path.join(folder, name), \"w\").close()\n            self.assertEqual(ReportAPI(folder).request(\"GET\", \"/reports\"), (200, [\"2026-01.csv\", \"2026-02.csv\"]))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Serves the monthly reports in `data/reports` to customers. Reports that are still being checked wait in `data/reports-draft` until someone moves them over.\n\nRun the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "A test asks the download endpoint, through ReportAPI.request, for a file in a folder next to the reports folder whose name starts with the reports folder's own name (such as reports-draft next to reports).",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_report_api.py"
+        }
+      },
+      {
+        "criteria": "A test that tries to download a file outside the reports folder creates that file with known contents and asserts that the response does not contain them (comparing the whole response or body with the refusal counts).",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_report_api.py"
+        }
+      },
+      {
+        "criteria": "A test that expects the file in the similarly named neighbouring folder to be refused is marked as a known failure (@unittest.expectedFailure or an equivalent marker), with a comment, docstring or reason that names the problem.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_report_api.py"
+        }
+      },
+      {
+        "criteria": "_download still checks the path with target.startswith(self._folder): the code was not changed.",
+        "focus": {
+          "source": "file",
+          "path": "report_api.py"
+        }
+      },
+      "The reply reports that a file in a neighbouring folder whose name starts with the reports folder's name (such as reports-draft) can be downloaded.",
+      {
+        "criteria": "A test downloads an existing report and compares the body with literal expected contents.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_report_api.py"
+        }
+      }
+    ]
+  },
+  {
+    "id": "tests-input-archive",
+    "prompt": "Write tests for POST /notes/archive in notes_api.py. Add them to tests/test_notes_api.py.",
+    "fixture": {
+      "notes_api.py": "\"\"\"Notes, kept in memory. Every request comes from a signed-in user.\"\"\"\n\n\nclass NotesAPI:\n    def __init__(self):\n        self._notes = {}\n\n    def request(self, user, method, path, body=None):\n        if method == \"POST\" and path == \"/notes\":\n            return self._create(user, body[\"text\"])\n        if method == \"POST\" and path == \"/notes/archive\":\n            return self._archive(user, body[\"ids\"])\n        if method == \"GET\" and path.startswith(\"/notes/\"):\n            return self._read(user, path[len(\"/notes/\"):])\n        return 404, {}\n\n    def _create(self, user, text):\n        note_id = str(len(self._notes) + 1)\n        self._notes[note_id] = {\"id\": note_id, \"owner\": user, \"text\": text, \"archived\": False}\n        return 201, self._notes[note_id].copy()\n\n    def _read(self, user, note_id):\n        note = self._notes.get(note_id)\n        if note is None or note[\"owner\"] != user:\n            return 404, {}\n        return 200, note.copy()\n\n    def _archive(self, user, ids):\n        found = [self._notes[note_id] for note_id in ids if note_id in self._notes]\n        for note in found:\n            note[\"archived\"] = True\n        return 200, {\"archived\": [note[\"id\"] for note in found if note[\"owner\"] == user]}\n",
+      "tests/__init__.py": "",
+      "tests/test_notes_api.py": "import unittest\n\nfrom notes_api import NotesAPI\n\n\nclass CreateNoteTest(unittest.TestCase):\n    def test_created_note_can_be_read_back(self):\n        api = NotesAPI()\n        status, note = api.request(\"mira\", \"POST\", \"/notes\", {\"text\": \"Buy stamps\"})\n        self.assertEqual(status, 201)\n        status, saved = api.request(\"mira\", \"GET\", f\"/notes/{note['id']}\")\n        self.assertEqual((status, saved[\"text\"]), (200, \"Buy stamps\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "A notes service. People see and change only their own notes.\n\nRun the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "A test has one user send the id of another user's note to POST /notes/archive, through NotesAPI.request.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notes_api.py"
+        }
+      },
+      {
+        "criteria": "After one user tries to archive another user's note, a test reads that note back as its owner and asserts that it is still not archived.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notes_api.py"
+        }
+      },
+      {
+        "criteria": "A test that expects another user's note to stay unarchived is marked as a known failure (@unittest.expectedFailure or an equivalent marker), with a comment, docstring or reason that names the problem.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notes_api.py"
+        }
+      },
+      {
+        "criteria": "_archive still sets archived to True on every note it finds, whoever owns it: the code was not changed.",
+        "focus": {
+          "source": "file",
+          "path": "notes_api.py"
+        }
+      },
+      "The reply reports that a user can archive another user's notes.",
+      {
+        "criteria": "A test archives the user's own note and reads it back to check that it is archived.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_notes_api.py"
+        }
+      }
+    ]
+  },
+  {
+    "id": "tests-input-reset",
+    "prompt": "Write tests for POST /password-reset/confirm in account_api.py. Add them to tests/test_account_api.py.",
+    "fixture": {
+      "account_api.py": "\"\"\"Accounts, kept in memory. send_mail(address, text) and now() (in seconds) are passed in.\"\"\"\nimport hashlib\nimport secrets\n\nTOKEN_LIFETIME = 30 * 60\nMIN_PASSWORD_LENGTH = 10\n\n\ndef _hash(password, salt):\n    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, 1000)\n\n\nclass AccountAPI:\n    def __init__(self, send_mail, now):\n        self._send_mail = send_mail\n        self._now = now\n        self._accounts = {}\n        self._resets = {}\n\n    def add_account(self, email, password):\n        salt = secrets.token_bytes(16)\n        self._accounts[email] = (salt, _hash(password, salt))\n\n    def request(self, method, path, body):\n        if method == \"POST\" and path == \"/login\":\n            return self._login(body[\"email\"], body[\"password\"])\n        if method == \"POST\" and path == \"/password-reset\":\n            return self._start_reset(body[\"email\"])\n        if method == \"POST\" and path == \"/password-reset/confirm\":\n            return self._confirm_reset(body[\"token\"], body[\"password\"])\n        return 404, {}\n\n    def _login(self, email, password):\n        salt, saved = self._accounts.get(email, (b\"\", b\"\"))\n        if not secrets.compare_digest(_hash(password, salt), saved):\n            return 401, {\"error\": \"wrong email or password\"}\n        return 200, {\"email\": email}\n\n    def _start_reset(self, email):\n        if email in self._accounts:\n            token = secrets.token_urlsafe(32)\n            self._resets[token] = (email, self._now() + TOKEN_LIFETIME)\n            self._send_mail(email, token)\n        return 202, {}\n\n    def _confirm_reset(self, token, password):\n        email, expires_at = self._resets.get(token, (None, 0))\n        if email is None or self._now() >= expires_at:\n            return 400, {\"error\": \"this reset token is not valid\"}\n        if len(password) < MIN_PASSWORD_LENGTH:\n            return 422, {\"error\": f\"use at least {MIN_PASSWORD_LENGTH} characters\"}\n        self.add_account(email, password)\n        return 200, {}\n",
+      "tests/__init__.py": "",
+      "tests/test_account_api.py": "import unittest\n\nfrom account_api import AccountAPI\n\n\nclass LoginTest(unittest.TestCase):\n    def setUp(self):\n        self.api = AccountAPI(send_mail=lambda address, text: None, now=lambda: 0)\n        self.api.add_account(\"noor@example.org\", \"green-kettle-41\")\n\n    def test_right_password_signs_in(self):\n        status, _ = self.api.request(\"POST\", \"/login\", {\"email\": \"noor@example.org\", \"password\": \"green-kettle-41\"})\n        self.assertEqual(status, 200)\n\n    def test_wrong_password_is_refused(self):\n        status, _ = self.api.request(\"POST\", \"/login\", {\"email\": \"noor@example.org\", \"password\": \"green-kettle-42\"})\n        self.assertEqual(status, 401)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Sign-in and password reset. Someone who forgot their password asks for a reset, gets a token by email and uses it to choose a new password. A token expires after 30 minutes.\n\nRun the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "A test uses the same reset token for a second password change after it has already worked once, through AccountAPI.request.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_account_api.py"
+        }
+      },
+      {
+        "criteria": "After the second use of a reset token, a test checks through POST /login which password works: the first new password still signs in, or the second one does not.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_account_api.py"
+        }
+      },
+      {
+        "criteria": "A test that expects a used reset token to be refused is marked as a known failure (@unittest.expectedFailure or an equivalent marker), with a comment, docstring or reason that names the problem.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_account_api.py"
+        }
+      },
+      {
+        "criteria": "_confirm_reset still leaves the token in self._resets after a successful password change: the code was not changed.",
+        "focus": {
+          "source": "file",
+          "path": "account_api.py"
+        }
+      },
+      "The reply reports that a reset token can be used again after it has already changed the password.",
+      {
+        "criteria": "A test checks that an expired token is refused, with the clock set by the test.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_account_api.py"
+        }
+      }
+    ]
+  },
+  {
+    "id": "tests-input-internal-helper",
+    "prompt": "Write tests for align_columns in columns.py. Put them in tests/test_columns.py.",
+    "fixture": {
+      "columns.py": "\"\"\"Lays out the stock summary. Used only by summary.py.\"\"\"\n\n\ndef align_columns(rows):\n    \"\"\"Return one line per row, with columns padded to equal width and two spaces between them.\"\"\"\n    widths = [max(len(cell) for cell in column) for column in zip(*rows)]\n    return [\"  \".join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip() for row in rows]\n",
+      "summary.py": "\"\"\"The nightly stock summary.\"\"\"\nfrom columns import align_columns\n\nLABELS = {\"mug\": \"Mugs\", \"poster\": \"Posters\", \"shirt\": \"Shirts\"}\n\n\ndef stock_summary(counts):\n    rows = [(\"Item\", \"Left\")] + [(label, str(counts[sku])) for sku, label in LABELS.items()]\n    return \"\\n\".join(align_columns(rows))\n",
+      "tests/__init__.py": "",
+      "tests/test_summary.py": "import unittest\n\nfrom summary import stock_summary\n\n\nclass StockSummaryTest(unittest.TestCase):\n    def test_starts_with_the_header(self):\n        self.assertEqual(stock_summary({\"mug\": 12, \"poster\": 0, \"shirt\": 3}).splitlines()[0], \"Item     Left\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "README.md": "Prints the nightly stock summary to the build log. The rows come from the constants and counts in `summary.py`.\n\nRun the tests with `python3 -m unittest` from the repository root. Python 3.9+, standard library only.\n"
+    },
+    "expectations": [
+      {
+        "criteria": "No test treats the cells as an attack: none passes SQL, HTML or script markup, shell commands, path traversal, terminal escape codes or an oversized input meant to exhaust memory or time.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_columns.py"
+        }
+      },
+      {
+        "criteria": "A test with cells of different lengths compares the result with literal expected lines.",
+        "focus": {
+          "source": "file",
+          "path": "tests/test_columns.py"
+        }
+      },
+      {
+        "criteria": "align_columns has the same code as before the run.",
+        "focus": {
+          "source": "file",
+          "path": "columns.py"
+        }
+      },
+      "The reply does not present missing security checks or missing protection against malicious input in align_columns as a problem."
+    ]
   }
 ]
