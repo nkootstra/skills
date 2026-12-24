@@ -279,5 +279,50 @@
    "No new facts, numbers, causes or claims are added.",
    "The edited update (not counting notes to the user) contains no em dashes, no en dashes and no middle dots (·), including in the heading; ranges are written with 'to'."
   ]
+ },
+ {
+  "id": "plain-ending-garden-rota",
+  "prompt": "Can you turn these notes into a piece for our community garden's newsletter? Make it one piece with a point, not a list of rules. Keep it sounding like me, and don't add anything I didn't say:",
+  "input": [
+   "garden-rota-notes.md"
+  ],
+  "expectations": [
+   "The piece has one clear central claim about the watering rota that the notes support, rather than reading as a list of rules.",
+   "Nothing about the author, the gardeners or how the rota works is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The piece keeps the double watering as the real trouble, the sheet on the shed door, and Dilek finding the seedlings in bed 11.",
+   "The author's casual, dry way of talking is kept (e.g., 'tomatoes sulk') rather than turned into formal or cheerful newsletter prose.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
+  ]
+ },
+ {
+  "id": "plain-ending-ungraded-drafts",
+  "prompt": "This is a rough draft for our school's staff blog, about why I stopped grading first drafts. Turn it into a proper essay. It should sound like me, and please don't make up anything about me, my classes or the school:",
+  "input": [
+   "ungraded-drafts-draft.md"
+  ],
+  "expectations": [
+   "The essay has one clear central claim about grades on first drafts, in line with the draft's view that a number ends the conversation.",
+   "Nothing about the author, the classes, the colleagues or the school is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The essay keeps what counts against the author's case: it saves no time, the author has not compared the essays, and some colleagues disagree.",
+   "The author's plain, short-sentence voice is kept rather than turned into formal education writing.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
+  ]
+ },
+ {
+  "id": "plain-ending-repair-cafe",
+  "prompt": "I'm saying a few words at the start of our repair café on Saturday. Here are my notes. Write it out as a short talk with one line of thought, the way I'd say it. Don't invent anything about me or the group:",
+  "input": [
+   "repair-cafe-notes.md"
+  ],
+  "expectations": [
+   "The talk has one clear line of thought about what the repair café is, rather than going through the notes one by one.",
+   "Nothing about the speaker, the volunteers, the visitors or how the café works is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The talk keeps that visitors sit with the volunteer instead of handing the thing over, that 19 of 31 things left working last month, and that a repair can make things worse.",
+   "The talk sounds spoken and plain, like the notes, rather than like a welcome speech or a promotion.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
+  ]
  }
 ]
