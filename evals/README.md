@@ -168,33 +168,33 @@ Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the h
 
 #### write-prose on Opus 5.6
 
-3 runs per case. Version 1.1.0 and no plugin. Three checks were reworded after the first run (deep-dive check 2, weekly update check 3, strip-self-commentary check 4), and all outputs were judged again on them. As first scored, the 18 cases gave 331/375 with the plugin and 305/375 without.
+3 runs per case. Version 1.1.0, the same skill after the change to its rules on endings and four other rules, and no plugin. Three checks were reworded after the first run (deep-dive check 2, weekly update check 3, strip-self-commentary check 4), and all outputs were judged again on them. As first scored, the 18 cases gave 331/375 with the plugin and 305/375 without.
 
-| Case | 1.1.0 | Without |
-|---|---|---|
-| buried-lede-essay | 19/24 | 17/24 |
-| concise-commit-subject | 9/9 | 9/9 |
-| data-report-from-raw-findings | 27/30 | 21/30 |
-| de-ai-slop-about-page | 19/21 | 17/21 |
-| explain-concept-to-nontechnical | 18/21 | 16/21 |
-| explain-performance-deep-dive | 24/27 | 24/27 |
-| explain-system-for-newcomers | 22/24 | 23/24 |
-| incident-writeup-by-mechanism | 24/24 | 21/24 |
-| light-edit-preserve-quote | 9/9 | 9/9 |
-| notes-with-uncertain-evidence | 19/21 | 18/21 |
-| plain-words-engineering-update | 27/30 | 22/30 |
-| portable-aphorisms-pitch | 19/21 | 16/21 |
-| pr-template-facts | 9/9 | 9/9 |
-| product-feature-explanation | 18/21 | 18/21 |
-| reader-assignment-oped | 15/18 | 18/18 |
-| rewrite-draft-into-article | 18/21 | 18/21 |
-| strip-self-commentary | 21/24 | 16/24 |
-| tighten-keeps-earned-devices | 21/21 | 18/21 |
-| The 18 cases above | 338/375 (90%) | 310/375 (83%) |
-| plain-ending-garden-rota | 13/18 | 14/18 |
-| plain-ending-ungraded-drafts | 15/18 | 12/18 |
-| plain-ending-repair-cafe | 12/18 | 13/18 |
-| The three new cases | 40/54 (74%) | 39/54 (72%) |
+| Case | 1.1.0 | After the change | Without |
+|---|---|---|---|
+| buried-lede-essay | 19/24 | 20/24 | 17/24 |
+| concise-commit-subject | 9/9 | 9/9 | 9/9 |
+| data-report-from-raw-findings | 27/30 | 28/30 | 21/30 |
+| de-ai-slop-about-page | 19/21 | 21/21 | 17/21 |
+| explain-concept-to-nontechnical | 18/21 | 20/21 | 16/21 |
+| explain-performance-deep-dive | 24/27 | 24/27 | 24/27 |
+| explain-system-for-newcomers | 22/24 | 23/24 | 23/24 |
+| incident-writeup-by-mechanism | 24/24 | 24/24 | 21/24 |
+| light-edit-preserve-quote | 9/9 | 9/9 | 9/9 |
+| notes-with-uncertain-evidence | 19/21 | 17/21 | 18/21 |
+| plain-words-engineering-update | 27/30 | 30/30 | 22/30 |
+| portable-aphorisms-pitch | 19/21 | 20/21 | 16/21 |
+| pr-template-facts | 9/9 | 9/9 | 9/9 |
+| product-feature-explanation | 18/21 | 21/21 | 18/21 |
+| reader-assignment-oped | 15/18 | 18/18 | 18/18 |
+| rewrite-draft-into-article | 18/21 | 17/21 | 18/21 |
+| strip-self-commentary | 21/24 | 20/24 | 16/24 |
+| tighten-keeps-earned-devices | 21/21 | 21/21 | 18/21 |
+| The 18 cases above | 338/375 (90%) | 351/375 (94%) | 310/375 (83%) |
+| plain-ending-garden-rota | 13/18 | 15/18 | 14/18 |
+| plain-ending-ungraded-drafts | 15/18 | 18/18 | 12/18 |
+| plain-ending-repair-cafe | 12/18 | 14/18 | 13/18 |
+| The three new cases | 40/54 (74%) | 47/54 (87%) | 39/54 (72%) |
 
 - **Noise:** a second run without the plugin scored 309/375 on the 18 cases, against 310, and single cases moved by up to 2.
 - **Loading:** the skill never loaded in `light-edit-preserve-quote` and `concise-commit-subject`, where every run passed anyway, and loaded in every other run. No late replies were judged.
@@ -202,6 +202,9 @@ Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the h
 - **Not only the skill:** on the three new cases the runs without the plugin invent as much. Both mostly do it in sentences that link two notes ("so", "that's why"), less in the ending.
 - **Overlap with the skill's own examples:** the skill quotes phrases word for word from the drafts behind `strip-self-commentary` ("the cleanest thing we found", "the deeper half of this") and, less, `buried-lede-essay` ("what I learned was") and `data-report-from-raw-findings` ("from 11 days to 4"). Its gains there, above all in `strip-self-commentary`, may be inflated.
 - **Checks that say little:** deep-dive check 2 now passes in every run, with and without the plugin.
+- **The change:** on the 18 cases it gains 13 checks over 1.1.0, and no case drops by more than 2. The checks on invention (check 5 of `rewrite-draft-into-article`, check 2 of the new cases) passed in 6 of 12 runs, against 3 with 1.1.0 and 4 without the plugin, judged blind in one session with three votes each. An earlier session had given 1.1.0 4 of 12, so this gain is small, and it comes mostly from `plain-ending-ungraded-drafts`. Half of the runs still add something. The line about the team's process still appears in 1 of 3 runs, against 2 of 3 with 1.1.0, and `plain-ending-garden-rota` fails check 2 in every run before and after.
+- **Endings on the new cases** (check 3, same judging): 9 of 9 rest on the notes after the change, 7 of 9 with 1.1.0 and 5 of 9 without the plugin.
+- **What the plainer endings cost:** `rewrite-draft-into-article` check 6, an ending that is not a restatement, went from 2 of 3 to 0 of 3. That draft offers no new consequence to end on.
 
 #### write-tests on Opus 5.6
 
