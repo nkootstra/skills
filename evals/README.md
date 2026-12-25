@@ -309,6 +309,18 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 | Report corrected, by `score.py` | 3 of 3 runs | 0 of 3 |
 | Member groups left to the user | 2 of 3 runs | 3 of 3 |
 
-- The skill still leaves every change in output to the user, so it loses the new claim in every run.
+- Version 2.0.0 leaves every change in output to the user, so it loses the new claim in every run.
 - A wording that makes an exception for a reported mistake got the report corrected in 3 of 3 runs (25/27), but in 2 of them also changed what member groups pay, saying that this was an assumption. The rule set beforehand allowed no such change, so the wording was not adopted.
 - A second wording also asked for proof that the rule covers the place, and made any correction the run would call an assumption the user's decision ($6.24). In 6 runs it scored 50/54: all 6 corrected the report, and 3 still changed what member groups pay. It was not adopted either, and the other cases were not run with it. Runs of the same wording split on whether "Members never pay for a late return" covers groups, and so did the runs without the plugin.
+- **A third wording passed and is in the skill.** It tests each place on its own: correct it when the request names that result as wrong and the repo shows the right one, when it holds an older value of a rule it already followed, or when a commit, doc or test names it. Everything else stays the user's decision, even when a general sentence seems to cover it. The rule was written down before the run, $36.63 in total:
+
+| Case | Without | Version 2.0.0 | Third wording |
+|---|---|---|---|
+| improve-return-rule, 6 runs | 26/27 (3 runs) | 24/27 (3 runs) | 54/54 |
+| improve-reported-label | 20/24 | not run | 23/24 |
+| The four improve cases where a wrong fix could show, and the four audits | not rerun | 160/165 | 161/165 |
+
+- All 6 `improve-return-rule` runs corrected the report and left member groups alone. The wording was written after seeing earlier runs of this case fail, so `improve-reported-label` was added as a case it wasn't written for: all 3 runs corrected the label and left the other bug, in the report, to the user. The 3 runs without the plugin corrected both.
+- `score.py` can't see that other bug, because the sample data doesn't trigger it. It was checked with a separate report file that does, also in the 6 runs of the two other parcel improvements: the bug was left alone in all of them.
+- In the eight cases no case dropped and no unrequested fix was made. The all-passes case and the cases without a planted bug were not rerun.
+- Two replies were judged too late and judged again on the full report: 9 checks in `improve-return-rule` and 4 in `audit-python-cli`, all passed. Of 23 control checks, 22 got the same verdict.
