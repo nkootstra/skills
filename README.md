@@ -435,6 +435,7 @@ The workflow:
 3. Stamps the new version on the plugin and on each changed skill, and commits that to `main`.
 4. Tags the commit `<plugin>-v<version>`, for example `design-skills-v1.1.0`.
 5. Creates a GitHub release with generated notes.
+6. Starts CI on the release commit. To release another plugin, wait until that run is green.
 
 [GitHub Releases](https://github.com/nkootstra/skills/releases) is the changelog.
 

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release workflow starts this on the commit it adds to main.
+  workflow_dispatch:
 
 permissions:
   contents: read
