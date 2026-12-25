@@ -16,7 +16,7 @@ State a contestable, bounded position. Establish shared facts or goals, develop 
 
 ### Product or feature explanation
 
-Begin with the user's situation or changed capability. Explain how it works at the depth needed to trust it. Connect features to behavior and constraints. Avoid promotional adjectives, invented user enthusiasm, and long capability inventories.
+Begin with the user's situation or changed capability. Explain how it works at the depth needed to trust it. Connect features to behavior and constraints. Put side facts, such as the price, before the last paragraph, whatever the order of the notes, and end on what changes in the user's day: "The person who closes the books no longer retypes invoice numbers." Avoid promotional adjectives, invented user enthusiasm, and long capability inventories.
 
 ### Retrospective or case study
 
@@ -46,7 +46,7 @@ Lead with what changed and who it affects. Explain why, state timing and require
 
 ### Very short: one paragraph to roughly 250 words
 
-Use one governing move and little scaffolding. Open directly, make or explain the point, support it with the strongest available detail, and finish on the consequence. Usually omit headings and formal summaries.
+Use one governing move and little scaffolding. Open directly, make or explain the point, support it with the strongest available detail, and stop. Usually omit headings and formal summaries.
 
 ### Short: roughly 250–800 words
 

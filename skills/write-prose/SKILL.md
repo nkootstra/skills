@@ -20,7 +20,7 @@ Before drafting or rewriting, write down the tests the finished piece must pass,
 
 1. **Spine.** One sentence: what the reader should hold by the end. The opening states or sets it up; nothing before it is throat-clearing.
 2. **Provenance.** Every fact, number, quote, cause and reason in the draft traces to a line of the source, and every count the prose states ("three defenses", "two reasons") matches the items it lists. List the source lines you will use.
-3. **Ending.** The last paragraph carries the piece's most consequential sentence: a consequence, a cost, a decision, or the one open question the source leaves, stated once. Test it by deleting the last paragraph: if nothing of consequence is lost, it was a recap or a trailing aside, and the ending has to be rewritten, not trimmed. A closing section that lists the findings or hunches again fails, even under a fresh heading such as "Where this leaves me". When the notes state a conclusion, the ending earns it with its consequence instead of repeating it as a slogan.
+3. **Ending.** The last paragraph rests on the source: a consequence, a cost, a decision or the open question it leaves, or, when it offers none of these, its last real point, said plainly. Never add a reason, a cause or a statement about the author's situation to get an ending. A closing section that only lists the findings or hunches again gets cut, even under a fresh heading such as "Where this leaves me".
 4. **Genre.** For a data report, explainer, or other genre in [Adaptation](references/adaptation.md), its checklist items.
 
 Draft, then run each test against the text and fix what fails before returning it. A draft that passes every test but reads worse than the source is also a failure: the tests check integrity, not voice.
@@ -42,10 +42,10 @@ For a draft or a rewrite of existing text, always read [Residue checks](referenc
 - Use concrete nouns, active verbs, and visible reasoning. Explain relationships rather than relying on adjectives or claims of importance.
 - Give each paragraph one job. Vary sentence length naturally. Cut lines that only repeat the previous point in a more quotable form; keep a striking line when concrete evidence earns it.
 - Add examples and technical detail when they improve understanding. Keep claims within the evidence, and represent alternatives fairly.
-- Keep personal evidence with “I.” Do not assign experiences to the reader through “you” or “we.”
+- Keep personal evidence with “I.” Do not assign experiences to the reader through “you” or “we.” When you turn “you” into “I”, a forecast or hypothetical stays one: “you'll miss the old office” can become “I expect to miss the old office”, or go, but never “I missed the old office”. Only what the source says happened to the author is told as having happened.
 - Use no em dashes in authored prose, no en dashes between clauses or numbers (write "3 to 5"), and no middle dots (·) as separators, headings included. Preserve the punctuation of exact direct quotations.
 - Call one thing by one name throughout, and replace a coined label from the draft with what it refers to when the reader would have to guess.
-- End on the consequence, decision, or uncertainty that the material supports.
+- End on the consequence, decision, or uncertainty that the material supports, or on its last real point when it supports none.
 
 ## Check and return
 
@@ -58,13 +58,13 @@ Before returning a draft or rewrite, sweep it sentence by sentence and delete or
 - thinking out loud: "one might wonder", "this raises the question", "I used to wonder". A question that voices the reader's objection and is answered by the next sentence is not thinking out loud; keep it
 - leftover hedges: "I think", "I believe", "in hindsight" on the writer's own findings and their explanation of them. Uncertainty the source has (suspected, partial, possibly coincidental) stays, stated precisely, and so does a hedge on a generalization about other people or teams
 - metadiscourse, text about the text: self-rating ("the cleanest finding", "the good part is"), signposting ("then there's", "the deeper half of this") and epistemic labels ("the open question is", "two things stay provisional"). Replace each with the fact it points at
-- count announcements: "Three takeaways.", "A few things stand out." State the first item instead
+- count announcements: "Three takeaways.", "A few things stand out." State the first item instead. A label above a list counts too, also when the draft already had it: "Four known gaps:" becomes "Known gaps:"
 - filler tails: trailing clauses that add no fact, such as "in the long run", "at the end of the day", "when all is said and done"
 - tautology: a sentence that restates the previous one in other words or at a higher register, including a quotable line after the literal claim. Keep one version
-- quote characterization: "X put it best", "the complaint was unanimous"
-- lessons assigned to the reader: "you will", "every team faces", "do X". Phrase a lesson as what the writer saw or would offer, not as an instruction
-- unwarranted inference: a reason, cause or generalization with no source line behind it (test 2)
-- the ending: if the last paragraph summarizes, moralizes or calls to action, cut it and end on the paragraph before, or on the consequence, cost or open question the material supports (test 3)
+- comments on a quote, before or after it, that praise it or say how to take it: "Omar nailed it", "that says it all". Rewording the comment keeps it, so cut it: name the speaker, give the quote, and go on. That others agreed is a fact when the source says so; state it plainly ("the other drivers said the same")
+- lessons assigned to the reader: "you will", "every team faces", "do X". Phrase a lesson as what the writer thinks or would offer, not as an instruction
+- unwarranted inference: a reason, cause or generalization with no source line behind it (test 2). Look in the last paragraph and in sentences that link two points: put the points side by side when the source does not connect them
+- the ending: if the last paragraph summarizes, moralizes or calls to action, cut it and end on the paragraph before, however plain (test 3). A product piece that stops on a side fact, such as its price, has no ending yet: move that up and close on what the user can now do or stop doing
 
 Apply the deletion test from the residue checks to each match: if the argument stands without the sentence, cut it or turn it into the fact it pointed at. The sweep removes process, not personality: keep the writer's casual phrasing, fragments, concrete details and asides that carry the voice. When the input is the writer's own draft, most sentences should come back unchanged.
 

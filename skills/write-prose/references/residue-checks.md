@@ -11,14 +11,14 @@ Four subtypes:
 - **Evidence self-rating.** The piece grades its own material: "the cleanest thing we found," "the good part is measurable," "the artifact that convinced me."
 - **Structural signposting.** The sentence announces a position rather than advancing one: "then there's the map," "verbosity is only the surface of it," "this sets the boundary on the optimistic version."
 - **Epistemic labeling.** The draft names a claim's status instead of making the claim: "the open question is," "two things stay provisional," "one result complicates the picture."
-- **Quote characterization.** The draft interprets a quote before delivering it: "Mike put it best," "the complaint was unanimous."
+- **Quote characterization.** The draft tells the reader how to take a quote, before or after it: "Omar nailed it," "that says it all."
 
 Two tests, either sufficient to flag:
 
 1. **Deletion test.** Cut the sentence. If the argument stands and only reader guidance is lost, it was scaffolding.
 2. **Referent test.** Flag nouns pointing at the piece instead of the subject: *the read, the section, the picture, the case, the evidence, the takeaway, the story.* A sentence whose grammatical subject is the piece itself is nearly always commentary on the piece.
 
-The fix is to delete the commentary or convert it into the thing it described. Uncertainty becomes the fact that limits it: "Forty hours isn't long enough to tell," not "the open question is." A turn becomes one word: "also," "either." A quote gets the person and the task, never an interpretation.
+The fix is to delete the commentary or convert it into the thing it described. Uncertainty becomes the fact that limits it: "Forty hours isn't long enough to tell," not "the open question is." A turn becomes one word: "also," "either." A quote gets the person, and the task when the source gives it, never an interpretation.
 
 Do not flag adjudication. Deciding which of two findings controls a decision is a claim about the world and often required: "Mike's construction check could change the hotel choice. The HTML page could not" stays, while "the construction check is the stronger finding" goes.
 
