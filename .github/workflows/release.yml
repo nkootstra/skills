@@ -34,8 +34,8 @@ jobs:
     permissions:
       # Commits the stamped versions, tags the commit and creates the GitHub release.
       contents: write
-      # Reads CI's result for this commit.
-      actions: read
+      # Reads CI's result for this commit, and starts CI on the release commit.
+      actions: write
       # Links each commit in the release notes to the PR that merged it.
       pull-requests: read
     env:
@@ -50,8 +50,9 @@ jobs:
 
       - name: Require a green CI run for this commit
         run: |
-          conclusion=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push \
-            --json conclusion --jq '.[0].conclusion // ""')
+          # A merge gets its run from the push, a release commit from the last step of this workflow.
+          conclusion=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --json conclusion,event \
+            --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].conclusion // ""')
           if [ "$conclusion" != success ]; then
             echo "::error::CI for $GITHUB_SHA is '${conclusion:-not run}', not success. Wait for it, or fix main."
             exit 1
@@ -146,3 +147,9 @@ jobs:
           SHA: ${{ steps.commit.outputs.sha }}
         run: |
           gh release create "$PLUGIN-v$VERSION" --target "$SHA" --title "$PLUGIN $VERSION" --notes-file notes.md
+
+      # GitHub doesn't start workflows for commits made with this job's token. Without this run, the
+      # next plugin couldn't be released until something else was merged.
+      - name: Start CI on the release commit
+        if: steps.commit.outputs.sha != github.sha
+        run: gh workflow run ci.yml --ref main
