@@ -11,6 +11,7 @@ How to restructure without changing what the code does, and how to know that you
 - [Commits](#commits)
 - [Comments](#comments)
 - [Tests](#tests)
+- [A mistake the user reported](#a-mistake-the-user-reported)
 - [Optional passes](#optional-passes)
 
 ## Pin behavior first
@@ -22,7 +23,7 @@ When nothing fails, write characterization tests: tests that record what the cod
 1. Call the area through the outermost entry point you can reach (the HTTP handler, the CLI command, the public function), not through the internals you are about to move.
 2. Feed it inputs that cover each branch you will touch. Take real ones from fixtures, logs or existing callers where you can.
 3. Assert on what comes out: return values, written rows, emitted events, rendered output. Write the expected values as literals copied from an actual run.
-4. If the output looks wrong, keep the assertion as it is and add an ASK entry. The test records behavior; it does not approve it.
+4. If the output looks wrong, keep the assertion as it is and add an entry to the ledger: ASK, unless it is [a mistake the user reported](#a-mistake-the-user-reported). The test records behavior; it does not approve it.
 5. Break the code again and confirm the new test fails.
 
 Commit these tests on their own, before the change they protect. If the area can't be called from a test without restructuring it first (a hidden input, a hard-wired network call), make the smallest change that opens it, such as adding one parameter with the old value as its default, and verify that one change by reading the diff. When even that isn't possible, the area stays report-only.
@@ -50,7 +51,7 @@ Each sequence keeps the checks green at every step, so it can stop at any point 
 
 **Replace a component** (two implementations behind one seam). Put an interface in front of the existing implementation without changing it. Build the new one behind the same interface. Run the same tests against both. Switch, then delete the old one. Use this only when the replacement can't be reached by smaller edits.
 
-**Merge duplicates.** Diff the copies first. Write down each difference and decide whether it is an accident or a rule: `git log -S` on the differing text shows whether someone introduced it on purpose. Accidental differences are an ASK when they change output. Then make one copy the definition, point the others at it one at a time, and run the checks after each.
+**Merge duplicates.** Diff the copies first. Write down each difference and decide whether it is an accident or a rule: `git log -S` on the differing text shows whether someone introduced it on purpose. Accidental differences are an ASK when they change output, unless they are [the mistake the user reported](#a-mistake-the-user-reported). Then make one copy the definition, point the others at it one at a time, and run the checks after each.
 
 **Remove a hidden input.** Add a parameter that defaults to the current global read. Pass it explicitly from each caller, starting from the outermost. Remove the default, then the global.
 
@@ -65,7 +66,7 @@ When a target needs a prerequisite that needs another, work the chain from the f
 ## When a step goes red
 
 1. Read the failure. If the test was asserting on internals (a mock's call order, a private name), it is a Q5 finding: fix the test in its own commit, then redo the step.
-2. If behavior changed, the step was wrong. Revert it instead of adding a fix on top. Try a smaller step.
+2. If a structural step changed behavior, the step was wrong. Revert it instead of adding a fix on top. Try a smaller step.
 3. If the same step fails twice, stop that group: undo your own changes since the last green commit, by file (`git restore <path>`) or with `git revert` for your commits, record what blocked it, and mark it ASK or LEAVE with the reason. Never reset the whole tree: the user's uncommitted changes may be in it.
 4. Never make a check pass by weakening it: no skipped tests, loosened assertions, widened types or added ignores.
 
@@ -110,6 +111,18 @@ Run two experiments on a test before judging it. Break the behavior it claims to
 | Slow | Report it. Slowness is no reason to delete a test. |
 
 Deleting a test needs the same proof as deleting code: say in the commit message which other test covers the behavior, or that the behavior is gone. Report the test count before and after, with the reason for each removal.
+
+## A mistake the user reported
+
+When the request reports a wrong result, correct that mistake, whether or not the bug-fix pass was chosen. Follow the steps and limits under **Bug fixes** [below](#optional-passes), in a commit before the structural step that would merge the place, so that step changes no output.
+
+Test each place on its own with `git log -L`. Correct it when one of these holds:
+
+- The request names the result of this place as wrong, and the code, docs or history show the right one.
+- The place holds an older value of a rule it already followed: an earlier version had the same value as the other places, and a later change missed it.
+- A commit, a doc or a test names this place and says what it should do.
+
+Everything else is an ASK, other bugs included. A place that never followed that part of the rule may be meant to differ. A general sentence such as "X always applies" doesn't settle that, however well it seems to fit: leave the output as it is and ask.
 
 ## Optional passes
 

@@ -163,21 +163,21 @@ Plugin: `engineering-skills`.
 
 #### improve-codebase
 
-Quality is measured as what the next change costs. Structure changes and behavior changes never share a commit: anything that would alter behavior, a public interface, a data shape or a dependency is reported as a decision for you, and the run continues without it.
+Quality is measured as what the next change costs. Structure changes and behavior changes never share a commit: anything that would alter behavior, a public interface, a data shape or a dependency is reported as a decision for you, and the run continues without it. The exceptions are a wrong result you report in the request, which it corrects in each place the repo shows is wrong, and the bug-fix pass below.
 
 The workflow:
 1. Set the mode: **audit** (a ledger and a ranked plan, no changes) or **improve** (carry the work through to a stop rule). In improve mode it asks once which optional passes to add: **comments** (remove comments that only restate the code), **tests** (remove tests that can't catch a bug, rewrite tests tied to internals, fix flaky tests at their cause) and **bug fixes** (each in its own commit, with a test that fails first). It skips the question when the request already says, when you're away, or in audit mode, and without an answer it runs none.
 2. Record a baseline: tests, type check, lint, build. Areas no check covers are report-only until their behavior is pinned with tests.
-3. Map the codebase: a skeleton, the dependency edges, and from git the files that change most and the files that change together.
+3. Map the codebase: the areas and the edges between them, and from git the files that change most and the files that change together.
 4. Fill a ledger with five questions: where does a change land, what does this lean on, can the reader trust it, does each piece earn its place, will a break be noticed. Every entry needs evidence.
 5. Give each entry a disposition (FIX, REDESIGN, LEAVE or ASK), group entries under a shared cause, and rank the groups by churn times entries resolved.
 6. Change in verified steps, one cause per commit, running the checks after each step.
-7. Look again with fresh eyes (three passes at most), stop when nothing ranked is left, and report with before-and-after numbers.
+7. Look again with fresh eyes once after the last group, and report with before-and-after numbers.
 
 | Reference file | Loaded when |
 |---|---|
-| `mapping.md` | Mapping the codebase. Commands and three short scripts for size, a declaration skeleton, import edges and cycles, churn, hotspots and co-change. |
-| `problem-catalog.md` | Looking for problems. Per question: the shapes a bad answer takes, how to confirm each one, the usual fix, and what is not a finding. |
+| `mapping.md` | Mapping the codebase. Two short scripts, for hotspots and for files that change together, and how to read them. |
+| `problem-catalog.md` | Looking for problems. How to confirm a finding, the test problems, the kinds of workaround, and what is not a finding. |
 | `ledger.md` | Writing findings, choosing dispositions, grouping under a cause, ranking, and writing the report. Includes a worked example. |
 | `safe-changes.md` | Before changing code. Pinning behavior with characterization tests, step sequences that stay green (move, expand-migrate-contract, merge duplicates, break a cycle), and the rules for comments and tests. |
 

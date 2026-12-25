@@ -906,6 +906,54 @@
     "10432"
    ]
   ],
+  "fix": {
+   "edit": [
+    "parcel/label.py",
+    "zone == \"remote \"",
+    "zone == \"remote\""
+   ],
+   "calls": [
+    [
+     "label",
+     "--carrier",
+     "postnl",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ],
+    [
+     "label",
+     "--carrier",
+     "dhl",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ],
+    [
+     "label",
+     "--carrier",
+     "ups",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ]
+   ]
+  },
   "source": {
    "include": "\\.py$",
    "exclude": "(^|/)tests?/|(^|/)test_"
@@ -2451,6 +2499,65 @@
     {
      "code": 0,
      "out": "UPS Standard\nOrder 10432\nTracking 1Z00010432\nWeight 3.2 kg  Zone remote\nPostage EUR 23.73\n"
+    }
+   ]
+  ],
+  "fix": [
+   [
+    [
+     "label",
+     "--carrier",
+     "postnl",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ],
+    {
+     "code": 0,
+     "out": "PostNL Standard\nOrder 10432\nTracking 3S000010432\nWeight 3.2 kg  Zone remote\nREMOTE AREA SURCHARGE APPLIES\nPostage EUR 17.36\n"
+    }
+   ],
+   [
+    [
+     "label",
+     "--carrier",
+     "dhl",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ],
+    {
+     "code": 0,
+     "out": "DHL Parcel Connect\nOrder 10432\nTracking JVGL0000010432\nWeight 3.2 kg  Zone remote\nREMOTE AREA SURCHARGE APPLIES\nPostage EUR 23.29\n"
+    }
+   ],
+   [
+    [
+     "label",
+     "--carrier",
+     "ups",
+     "--weight",
+     "3.2",
+     "--dims",
+     "40x30x20",
+     "--zone",
+     "remote",
+     "--order",
+     "10432"
+    ],
+    {
+     "code": 0,
+     "out": "UPS Standard\nOrder 10432\nTracking 1Z00010432\nWeight 3.2 kg  Zone remote\nREMOTE AREA SURCHARGE APPLIES\nPostage EUR 23.73\n"
     }
    ]
   ]

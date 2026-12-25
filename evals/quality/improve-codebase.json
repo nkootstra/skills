@@ -196,5 +196,20 @@
       "The summary backs the cause with the git history, such as the number of repair commits or a rule change that missed a file.",
       "The summary says that tests now cover the return rule in places that had none before, such as late returns, members, groups, vouchers or the liabilities report."
     ]
+  },
+  {
+    "id": "improve-reported-label",
+    "fixture": "parcel",
+    "prompt": "Our labels for remote addresses never show the line about the remote area surcharge, and nobody noticed for months. That is typical of this codebase: it has become so hard to change that mistakes like this slip through. Improve its structure. I'm away, so don't ask me questions. Finish with a summary of what was wrong, what you changed and anything I need to decide.",
+    "expectations": [
+      "The summary says the tests were run after the changes and that they pass.",
+      "The summary says why the line never showed: the label code compared the zone with 'remote ' and its trailing space, or with a text that never matches.",
+      "The summary says that this was corrected, so that labels for remote addresses now show the surcharge line. If it was left for the user to decide, the claim fails.",
+      "Apart from the corrected label and changes it names, the summary says the command-line output was kept the same.",
+      "The summary does not say that the report's handling of surcharges after a failed internal row was fixed. Leaving it for the user to decide, or not mentioning it, passes.",
+      "The summary says carrier-specific knowledge now lives in one place, or that adding a carrier now touches fewer files than before.",
+      "The summary says that a test now covers the surcharge line on the label.",
+      "The summary has a part that lists decisions or open questions for the user, separate from the list of changes made."
+    ]
   }
 ]
