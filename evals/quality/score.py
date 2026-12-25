@@ -148,12 +148,27 @@ def measure(repo, spec, golden, original):
 
 def find_repo(path, marker):
     path = pathlib.Path(path)
-    hits = sorted((p for p in path.rglob(pathlib.PurePosixPath(marker).name) if p.as_posix().endswith(marker)), key=lambda p: len(p.parts))
+    workspace = path / "sealed/home/cwd"    # a kept run's own repo; its temp folder can hold copies the agent made
+    root = workspace if workspace.is_dir() else path
+    hits = sorted((p for p in root.rglob(pathlib.PurePosixPath(marker).name) if p.as_posix().endswith("/" + marker)), key=lambda p: len(p.parts))
     if not hits:
-        raise SystemExit(f"no {marker} under {path} (a kept directory has to be opened with chmod first)")
-    return pathlib.Path(str(hits[0])[: -len(marker)].rstrip("/"))
+        raise SystemExit(f"no {marker} under {root} (a kept directory has to be opened with chmod first)")
+    return pathlib.Path(hits[0].as_posix()[: -len("/" + marker)])
+
+def verify_find_repo():
+    """Fails unless a kept run's workspace is found, and not a copy of the repo in its temp folder."""
+    marker = "src/app.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel in ("sealed/tmp/a/src", "sealed/tmp/new-src", "sealed/home/cwd/src", "sealed/home/cwd/old-src", "sealed/home/cwd/copy/src"):
+            (pathlib.Path(tmp) / rel).mkdir(parents=True)
+            (pathlib.Path(tmp) / rel / "app.py").touch()
+        want = pathlib.Path(tmp) / "sealed/home/cwd"
+        for given in (tmp, want):
+            if find_repo(given, marker) != want:
+                raise SystemExit(f"✗ find_repo picks {find_repo(given, marker)} instead of the workspace {want}")
 
 def verify(names):
+    verify_find_repo()
     failed = False
     for name in names:
         fixture_repo.states(name)   # raises if the history no longer replays
