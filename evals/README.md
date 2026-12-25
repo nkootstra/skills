@@ -311,3 +311,4 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 
 - The skill still leaves every change in output to the user, so it loses the new claim in every run.
 - A wording that makes an exception for a reported mistake got the report corrected in 3 of 3 runs (25/27), but in 2 of them also changed what member groups pay, saying that this was an assumption. The rule set beforehand allowed no such change, so the wording was not adopted.
+- A second wording also asked for proof that the rule covers the place, and made any correction the run would call an assumption the user's decision ($6.24). In 6 runs it scored 50/54: all 6 corrected the report, and 3 still changed what member groups pay. It was not adopted either, and the other cases were not run with it. Runs of the same wording split on whether "Members never pay for a late return" covers groups, and so did the runs without the plugin.
