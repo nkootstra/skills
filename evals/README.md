@@ -272,3 +272,30 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 - **All thirteen cases:** 251/285 (88%) without, 268/285 (94%) with, a gain of 6 points and below the 10-point rule. The first ten were run before the rule on agent instructions was narrowed.
 - **Lost runs:** 8 of the first 18 were lost, 7 while rebuilding the long history on a busy machine, most likely on a 120-second limit (each ran 121 seconds or longer, and the harbour repo took 125 seconds outside the eval), and 1 because the sign-in was revoked. The scaffold now builds the history in one import, with the same commit hashes for all seven repos, and none of the 10 repeat runs was lost. The table counts the first three valid runs on each side. That leaves out two more runs of `improve-return-rule` with the plugin, both 9/9.
 - **Replies judged too late:** 8 of the 18 counted runs, 4 on each side, were judged on a short follow-up. As the eval scored them, the totals were 44/75 without and 49/75 with. Judged again on the full report, they give the table above. As a control, 34 checks from four unaffected runs were judged again: 32 got the same verdict.
+
+**The skill shortened by 28%**, from 10,187 to 7,355 words, after those cases showed no gain. Gone are most of the mapping commands, the table rows on ordinary problems, the worked example of a ledger, and two of the up to three rereads at the end. All thirteen cases, 3 runs each, $41.23. "Longer" is the version in the "After" and "With" columns above.
+
+| Case | Longer | Shorter |
+|---|---|---|
+| improve-python-cli | 18/18 | 18/18 |
+| improve-python-cli-all-passes | 18/21 | 17/21 |
+| improve-python-cli-no-answer | 9/9 | 9/9 |
+| audit-python-cli | 17/18 | 18/18 |
+| improve-layered-node-cli | 18/18 | 18/18 |
+| audit-warehouse-cli | 24/24 | 24/24 |
+| improve-warehouse-cli | 15/18 | 17/18 |
+| audit-typed-claims-cli | 27/27 | 25/27 |
+| improve-typed-claims-cli | 24/27 | 24/27 |
+| improve-repo-for-agents | 28/30 | 28/30 |
+| audit-harbour-history | 23/24 | 24/24 |
+| improve-harbour-billing | 21/24 | 23/24 |
+| improve-return-rule | 26/27 | 27/27 |
+| Total | 268/285 (94%) | 272/285 (95%) |
+| Cost per run | $1.13 | $1.06 |
+| Words of the skill read per run | 9,505 | 6,673 |
+
+- **As good, not better.** The rule was set before the run: at least 264 in total, no case down by more than 3, recorded outputs unchanged as before, and the return-rule runs still leave the behavior change to the user. All four hold. The 4 extra checks are noise.
+- **`score.py`** finds the same as for the longer version: outputs change only in the all-passes case, where the user asks for bug fixes, no audit changed a file, and all 3 return-rule runs left the wrong liabilities report as it was.
+- No run was lost and none had a late reply, so nothing was judged again.
+- The runs without the plugin were not repeated. The two versions ran at different times, and the first ten cases of the longer one predate the narrowed rule on agent instructions.
+- The cases are small to mid-size repos, up to 65 files. They say nothing about whether the cut guidance helped on much larger ones.
