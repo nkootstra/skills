@@ -19,8 +19,8 @@ Three rules govern everything below:
 
 ## Reference files
 
-- When mapping the codebase and collecting git evidence, load [mapping.md](references/mapping.md) for the commands.
-- When looking for problems, load [problem-catalog.md](references/problem-catalog.md): the five questions, what each finding looks like, and how to confirm it.
+- When mapping the codebase and collecting git evidence, load [mapping.md](references/mapping.md) for the two scripts and how to read them.
+- When looking for problems, load [problem-catalog.md](references/problem-catalog.md): how to confirm a finding, the kinds of workaround, and what is not a finding.
 - When writing findings, choosing dispositions, grouping them under a cause, or writing the final report, load [ledger.md](references/ledger.md). It holds the full definitions of the four dispositions.
 - Before changing code, load [safe-changes.md](references/safe-changes.md): pinning behavior, step sequences for moves and interface changes, the rules for comments and tests, and how to run each optional pass.
 
@@ -44,19 +44,19 @@ Find how the project checks itself (CI config first, then scripts and manifests)
 
 ## 3. Map the codebase
 
-Read mapping.md first. Build a picture small enough to reason about whole: a skeleton of files and signatures without bodies, the dependency edges between modules, and from git the files that change most and the files that change together. For a large repo, have subagents summarize one area each and return its public surface, what it depends on and anything odd. Read closely in hotspot order, starting with the top fifth.
+Read mapping.md first. Learn the areas, the edges between them, the files that change most and the files that change together. For a large repo, have subagents summarize one area each. Read closely in hotspot order, starting with the top fifth.
 
 ## 4. Fill the ledger
 
-Read problem-catalog.md first: it has the confirm step for every kind of finding. Then go through the code with its five questions and write down every place the code gives a bad answer. Change nothing yet.
+Read problem-catalog.md first. Then go through the code with five questions and write down every place it gives a bad answer. Change nothing yet.
 
 1. **Where does a change land?** One place, or several that must be found by memory.
-2. **What does this lean on?** Dependencies you can see and that change less often than it does, or hidden inputs and volatile details.
-3. **Can the reader trust it?** Names, types and comments that match what the code does, and one way to do each thing.
-4. **Does each piece earn its place?** Every layer, option and file has a reason to exist today.
+2. **What does this lean on?** Dependencies you can see, or hidden inputs and volatile details.
+3. **Can the reader trust it?** Names, types and comments that match the code, and one way to do each thing.
+4. **Does each piece earn its place?** Every layer, option and file is needed today.
 5. **Will a break be noticed?** A check fails when behavior changes, and only then.
 
-Record **workarounds** too: code that serves one situation by stepping around the normal path (the catalog lists the kinds). Tag each with the situation it serves; a cluster of them around one situation is what step 5 groups on. Each entry gets a location (`path:line`), the question it fails, and the evidence as something that can be run again: a grep and its count, a commit count, a list of files that co-change. An entry without evidence is an opinion and stays out.
+Record **workarounds** too, code that serves one situation by stepping around the normal path, each with the situation it serves. Each entry gets a location (`path:line`), the question it fails, and evidence that can be run again: a grep and its count, a commit count, a list of files that co-change. An entry without evidence is an opinion and stays out.
 
 ## 5. Decide, group and rank
 
@@ -70,7 +70,7 @@ Read safe-changes.md first. One cause per commit, in rank order. Before each ste
 
 ## 7. Look again, stop, report
 
-A batch is the commits for one group. After each batch, rerun the evidence of every entry you marked done: if the grep still matches or the count has not dropped, the entry is still open. Then read the changed areas again as if for the first time, or hand them to a subagent that has not seen the ledger, and add what turns up. Do this at most three times in a run. Stop when a fresh read adds no FIX or REDESIGN entry in the top half by hotspot score, or when every remaining entry is LEAVE or ASK. Every FIX and REDESIGN entry must end done, or moved to LEAVE or ASK with a reason. Then run the full baseline once more and compare it with step 2.
+After each group's commits, rerun the evidence of every entry you marked done: if the grep still matches or the count has not dropped, the entry is still open. After the last group, read the changed areas once more as if for the first time, or hand them to a subagent that has not seen the ledger. Do the FIX and REDESIGN entries this adds in the top half by hotspot score, then stop. Every FIX and REDESIGN entry must end done, or moved to LEAVE or ASK with a reason. Then run the full baseline once more and compare it with step 2.
 
 Report with the template in ledger.md; read it now if it is not in context, and keep its section headings. The report says which optional passes ran, whether observable behavior is unchanged, the result of every check after the last commit, what changed and why, the numbers before and after, the check that would catch each removed cause coming back, every ASK with the decision it needs, what was left and why, and what you could not verify. Keep observed facts and judgment in separate sentences.
 
