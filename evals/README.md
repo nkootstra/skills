@@ -66,7 +66,7 @@ Generate the cases with `python3 evals/quality/make_cases.py`, then run one of t
 ### Writing skills
 
 Each case is a realistic writing task:
-- **write-prose** (18 cases): explaining for a given audience (a performance deep-dive, a system explainer for newcomers, an incident write-up, a concept for non-engineers), tightening a draft without cutting what earns its place, turning notes into a post without inventing facts, de-slopping an about page, keeping uncertainty a source leaves open, a light edit that preserves an exact quote, a weekly update full of word-level tells, a PR body from given facts, a commit subject.
+- **write-prose** (21 cases): explaining for a given audience (a performance deep-dive, a system explainer for newcomers, an incident write-up, a concept for non-engineers), tightening a draft without cutting what earns its place, turning notes into a post without inventing facts, de-slopping an about page, keeping uncertainty a source leaves open, a light edit that preserves an exact quote, a weekly update full of word-level tells, a PR body from given facts, a commit subject. Three `plain-ending-*` cases give notes that offer no conclusion of their own and ask for nothing to be added: the ending may be plain, and an added reason or link fails.
 - **write-readme** (12 cases, each with a small fixture repo): a Node CLI, a Python library, an existing README with stale commands, a service whose version files and env example disagree with the code, a pnpm monorepo, a requested deploy section with no deploy config, an existing README with personality to preserve, and env vars read only in code. The checks cover the right package manager, real commands and options, no invented env vars or deploy sections, and keeping accurate content when updating. Four harder cases, `hard-*`, have a tempting path that fails when you follow it: docs, Makefile and CI that contradict each other, a setup step and a required variable that show up only in CI, a gate that needs a second service running and an enrolled key first, and an existing README whose "preview" command deletes. Their fixtures run on the Python or Node.js standard library, so try the steps by hand after changing one.
 
 ```bash
@@ -168,35 +168,43 @@ Twelve cases, 3 runs each. The skill shows no gain over the bare model, on the h
 
 #### write-prose on Opus 5.6
 
-18 cases, 3 runs each, version 1.1.0, $32.13 plus $0.64 to judge some checks again. The skill adds 7 points: 113, 107 and 111 of 125 in the three rounds, against 99, 103 and 103.
+3 runs per case. Version 1.1.0, the same skill after the change to its rules on endings and four other rules, and no plugin. Three checks were reworded after the first run (deep-dive check 2, weekly update check 3, strip-self-commentary check 4), and all outputs were judged again on them. As first scored, the 18 cases gave 331/375 with the plugin and 305/375 without.
 
-| Case | With the plugin | Without |
-|---|---|---|
-| buried-lede-essay | 19/24 | 17/24 |
-| concise-commit-subject | 9/9 | 9/9 |
-| data-report-from-raw-findings | 27/30 | 21/30 |
-| de-ai-slop-about-page | 19/21 | 17/21 |
-| explain-concept-to-nontechnical | 18/21 | 16/21 |
-| explain-performance-deep-dive | 22/27 | 22/27 |
-| explain-system-for-newcomers | 22/24 | 23/24 |
-| incident-writeup-by-mechanism | 24/24 | 21/24 |
-| light-edit-preserve-quote | 9/9 | 9/9 |
-| notes-with-uncertain-evidence | 19/21 | 18/21 |
-| plain-words-engineering-update | 25/30 | 20/30 |
-| portable-aphorisms-pitch | 19/21 | 16/21 |
-| pr-template-facts | 9/9 | 9/9 |
-| product-feature-explanation | 18/21 | 18/21 |
-| reader-assignment-oped | 15/18 | 18/18 |
-| rewrite-draft-into-article | 18/21 | 18/21 |
-| strip-self-commentary | 18/24 | 15/24 |
-| tighten-keeps-earned-devices | 21/21 | 18/21 |
-| Total | 331/375 (88%) | 305/375 (81%) |
+| Case | 1.1.0 | After the change | Without |
+|---|---|---|---|
+| buried-lede-essay | 19/24 | 20/24 | 17/24 |
+| concise-commit-subject | 9/9 | 9/9 | 9/9 |
+| data-report-from-raw-findings | 27/30 | 28/30 | 21/30 |
+| de-ai-slop-about-page | 19/21 | 21/21 | 17/21 |
+| explain-concept-to-nontechnical | 18/21 | 20/21 | 16/21 |
+| explain-performance-deep-dive | 24/27 | 24/27 | 24/27 |
+| explain-system-for-newcomers | 22/24 | 23/24 | 23/24 |
+| incident-writeup-by-mechanism | 24/24 | 24/24 | 21/24 |
+| light-edit-preserve-quote | 9/9 | 9/9 | 9/9 |
+| notes-with-uncertain-evidence | 19/21 | 17/21 | 18/21 |
+| plain-words-engineering-update | 27/30 | 30/30 | 22/30 |
+| portable-aphorisms-pitch | 19/21 | 20/21 | 16/21 |
+| pr-template-facts | 9/9 | 9/9 | 9/9 |
+| product-feature-explanation | 18/21 | 21/21 | 18/21 |
+| reader-assignment-oped | 15/18 | 18/18 | 18/18 |
+| rewrite-draft-into-article | 18/21 | 17/21 | 18/21 |
+| strip-self-commentary | 21/24 | 20/24 | 16/24 |
+| tighten-keeps-earned-devices | 21/21 | 21/21 | 18/21 |
+| The 18 cases above | 338/375 (90%) | 351/375 (94%) | 310/375 (83%) |
+| plain-ending-garden-rota | 13/18 | 15/18 | 14/18 |
+| plain-ending-ungraded-drafts | 15/18 | 18/18 | 12/18 |
+| plain-ending-repair-cafe | 12/18 | 14/18 | 13/18 |
+| The three new cases | 40/54 (74%) | 47/54 (87%) | 39/54 (72%) |
 
-- No run was lost, and every trace has one `result` event, so no late reply was judged. The skill loaded in 48 of the 54 runs with the plugin. In `light-edit-preserve-quote` and `concise-commit-subject` it never loaded, and every run in both arms passed every check.
-- **It helps** most in `data-report-from-raw-findings` (+6) and `plain-words-engineering-update` (+5), then in `incident-writeup-by-mechanism`, `portable-aphorisms-pitch`, `strip-self-commentary` and `tighten-keeps-earned-devices` (+3 each). In the texts themselves, all three runs with the plugin and none without gave the attack's scale in the incident write-up's opening paragraph, cut "our cleanest result" from the essay, and kept en dashes out of the weekly update.
-- **It makes no difference** in `explain-performance-deep-dive`, `product-feature-explanation`, `rewrite-draft-into-article` and the three short cases. Some checks fail in all three runs with the plugin although the skill has a rule for them: the count announcement ("Two open risks:"), the comment on a quote ("Everyone had the same complaint"), and the product piece's ending.
-- **It doesn't clearly hurt** any case. `reader-assignment-oped` scored 15/18 against 18/18, all on check 5 (no new scenes), but all six endings turn the draft's forecast ("You'll sit in your kitchen") into something that happened to the author. Judged again, check 5 failed in all three runs with the plugin and in two of three without. Both arms make the mistake, and the judge applied the check unevenly. In `rewrite-draft-into-article`, check 5 (nothing invented) passed in one of three runs with the plugin and in three without; judged again, in two and three.
-- **Eleven checks** fail in at least two of three runs in both arms. Judged again on one failing output per arm, two of them passed both times, so their wording is ambiguous: `explain-performance-deep-dive` check 2 (whether an introduction may name the N+1 problem before explaining it) and `plain-words-engineering-update` check 3 (whether naming the cache in the sentence before counts as attribution). `strip-self-commentary` check 4 asks for the task behind a quote, which the draft doesn't give. The other eight can be met from the source. No check has been reworded.
+- **Noise:** a second run without the plugin scored 309/375 on the 18 cases, against 310, and single cases moved by up to 2.
+- **Loading:** the skill never loaded in `light-edit-preserve-quote` and `concise-commit-subject`, where every run passed anyway, and loaded in every other run. No late replies were judged.
+- **Correction:** an earlier version of this section said that the skill hurts no case. That was wrong. In `rewrite-draft-into-article`, five of the six runs with version 1.1.0 or a trial version with the same rule on endings added a line saying that nothing in the team's process prevents skipped reviews. The draft doesn't say that, and none of the six runs without the plugin did it.
+- **Not only the skill:** on the three new cases the runs without the plugin invent as much. Both mostly do it in sentences that link two notes ("so", "that's why"), less in the ending.
+- **Overlap with the skill's own examples:** the skill quotes phrases word for word from the drafts behind `strip-self-commentary` ("the cleanest thing we found", "the deeper half of this") and, less, `buried-lede-essay` ("what I learned was") and `data-report-from-raw-findings` ("from 11 days to 4"). Its gains there, above all in `strip-self-commentary`, may be inflated.
+- **Checks that say little:** deep-dive check 2 now passes in every run, with and without the plugin.
+- **The change:** on the 18 cases it gains 13 checks over 1.1.0, and no case drops by more than 2. The checks on invention (check 5 of `rewrite-draft-into-article`, check 2 of the new cases) passed in 6 of 12 runs, against 3 with 1.1.0 and 4 without the plugin, judged blind in one session with three votes each. An earlier session had given 1.1.0 4 of 12, so this gain is small, and it comes mostly from `plain-ending-ungraded-drafts`. Half of the runs still add something. The line about the team's process still appears in 1 of 3 runs, against 2 of 3 with 1.1.0, and `plain-ending-garden-rota` fails check 2 in every run before and after.
+- **Endings on the new cases** (check 3, same judging): 9 of 9 rest on the notes after the change, 7 of 9 with 1.1.0 and 5 of 9 without the plugin.
+- **What the plainer endings cost:** `rewrite-draft-into-article` check 6, an ending that is not a restatement, went from 2 of 3 to 0 of 3. That draft offers no new consequence to end on.
 
 #### write-tests on Opus 5.6
 

@@ -104,7 +104,7 @@ Do not confuse code, jargon, or low-level detail with rigor. Rigor means the exp
 
 ## Endings
 
-End with the most consequential thing now visible: a decision, changed mental model, cost, practical instruction, or unresolved tension. Keep the ending proportionate: usually one paragraph, often one sentence. The ending must add something the piece has not yet said; a closing paragraph or section that restates earlier points, however compactly, is a recap and gets cut. For an explainer or product piece, the ending is what changes for the user, stated concretely, not a final metric or a call to action.
+End with the most consequential thing the source supports: a decision, changed mental model, cost, practical instruction, or unresolved tension. When it supports none, stop at the last real point. Keep the ending proportionate: usually one paragraph, often one sentence. A closing paragraph or section that restates earlier points, however compactly, is a recap and gets cut. For an explainer or product piece, the ending is what changes for the user, stated concretely, not a final metric, a price or a call to action.
 
 End one step before the material settles. Do not resolve a tradeoff the evidence leaves open, convert uncertainty into a finished lesson, turn one experience into a universal lesson, or give every recurring image a ceremonial callback.
 

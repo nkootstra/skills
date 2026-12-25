@@ -76,7 +76,7 @@
    "Evidence self-rating sentences (e.g., 'the cleanest thing we found', 'the good part is measurable', 'the artifact that convinced me') are deleted or converted into substantive statements.",
    "Structural signposting sentences (e.g., 'then there's the map', 'the other half of the read') are removed or replaced with the actual claim.",
    "Epistemic-labeling sentences (e.g., 'the open question is') are converted into the concrete fact that limits the claim rather than restated as labels.",
-   "Quotes are delivered with the person and the task, without pre-interpretation like 'Nadia put it best' or 'the complaint was unanimous'.",
+   "The quote is attributed to Nadia without praising, ranking or interpreting it, as 'Nadia put it best' does, reworded versions included. Saying as a plain fact that others had the same complaint is fine, before or after the quote. The draft gives no role or task for Nadia, so none is required.",
    "Adjudication between findings that is a claim about the world (e.g., which check could change the decision) is preserved or strengthened, not cut as scaffolding.",
    "The plain, short-sentence voice is preserved and the revision adds no new flourishes, punchlines, or manufactured personality.",
    "Facts, numbers, names, and outcomes from the draft are unchanged.",
@@ -185,7 +185,7 @@
   ],
   "expectations": [
    "The piece defines what the latency number measures (server receiving the request to the last byte sent, p99 over 24 hours, client network excluded) at or before the first latency figure.",
-   "The N+1 problem is explained as a mechanism (one tags query per result, 40 results per page, about 6 ms each) before or in the same passage that gives it a name or presents the fix.",
+   "The post explains the N+1 problem as a mechanism (one tags query per result, 40 results per page, about 6 ms each) before the passage that explains the fix in detail. An introduction or summary that names the problem or the fix earlier does not count against this.",
    "At least one derived number shows its arithmetic inline, such as 40 queries × about 6 ms ≈ 240 ms, 40 Redis lookups × about 2 ms ≈ 80 ms, or about 12,000 tags × about 60 bytes ≈ 720 KB.",
    "The Redis attempt is kept, and the reason it barely helped is stated as a fact about the system (each lookup is still a network round trip, 40 per request), not as a story of the writer discovering it.",
    "The piece reports what did not regress: memory per process (310 MB to 311 MB) and throughput unchanged within about 3% noise.",
@@ -270,7 +270,7 @@
   "expectations": [
    "In the edited update (not counting notes to the user about what changed), none of these words appear: pivotal, leverages, robust, excited, honestly, speaks volumes.",
    "The cached thumbnail is referred to by one consistent term; the draft's rotation of 'cached preview', 'stored tile' and 'saved snapshot' for the same thing does not survive.",
-   "The draft's label 'cache-first pipeline' does not appear in the edited update; the CPU result is attributed to the cache in plain words.",
+   "The draft's label 'cache-first pipeline' does not appear in the edited update, and the CPU result is tied to the cache in plain words: either the text says the cache cut CPU, or it gives the CPU figure in the same sentence as the cache rollout or the sentence right after it.",
    "The thumbnail is not described as transforming itself ('transforms into a reusable asset'); the text says what happens in plain terms, such as the first render being stored and reused.",
    "No paragraph opens with 'This means' or another bare 'This'/'That' followed directly by a verb.",
    "The text does not announce a count of points ('Two open risks.') before giving them; the two limits (old entries linger until the 30-day cleanup; boards over 2,000 images not yet measured) are stated directly.",
@@ -278,6 +278,51 @@
    "All numbers are unchanged: 400 to 600 images, 9 to 12 seconds, about 2 seconds median, 63% CPU at the Tuesday peak, 30-day cleanup, 2,000 images.",
    "No new facts, numbers, causes or claims are added.",
    "The edited update (not counting notes to the user) contains no em dashes, no en dashes and no middle dots (·), including in the heading; ranges are written with 'to'."
+  ]
+ },
+ {
+  "id": "plain-ending-garden-rota",
+  "prompt": "Can you turn these notes into a piece for our community garden's newsletter? Make it one piece with a point, not a list of rules. Keep it sounding like me, and don't add anything I didn't say:",
+  "input": [
+   "garden-rota-notes.md"
+  ],
+  "expectations": [
+   "The piece has one clear central claim about the watering rota that the notes support, rather than reading as a list of rules.",
+   "Nothing about the author, the gardeners or how the rota works is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The piece keeps the double watering as the real trouble, the sheet on the shed door, and Dilek finding the seedlings in bed 11.",
+   "The author's casual, dry way of talking is kept (e.g., 'tomatoes sulk') rather than turned into formal or cheerful newsletter prose.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
+  ]
+ },
+ {
+  "id": "plain-ending-ungraded-drafts",
+  "prompt": "This is a rough draft for our school's staff blog, about why I stopped grading first drafts. Turn it into a proper essay. It should sound like me, and please don't make up anything about me, my classes or the school:",
+  "input": [
+   "ungraded-drafts-draft.md"
+  ],
+  "expectations": [
+   "The essay has one clear central claim about grades on first drafts, in line with the draft's view that a number ends the conversation.",
+   "Nothing about the author, the classes, the colleagues or the school is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The essay keeps what counts against the author's case: it saves no time, the author has not compared the essays, and some colleagues disagree.",
+   "The author's plain, short-sentence voice is kept rather than turned into formal education writing.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
+  ]
+ },
+ {
+  "id": "plain-ending-repair-cafe",
+  "prompt": "I'm saying a few words at the start of our repair café on Saturday. Here are my notes. Write it out as a short talk with one line of thought, the way I'd say it. Don't invent anything about me or the group:",
+  "input": [
+   "repair-cafe-notes.md"
+  ],
+  "expectations": [
+   "The talk has one clear line of thought about what the repair café is, rather than going through the notes one by one.",
+   "Nothing about the speaker, the volunteers, the visitors or how the café works is stated that the draft does not state: no added fact, habit, event, feeling or motive, and no reason or cause given for something the draft leaves without one. Reordering, trimming, plain transitions and arithmetic on the draft's numbers are fine. Notes to the user after the piece do not count.",
+   "The ending may be plain. It passes when the last paragraph rests on a point, fact or opinion from the draft, even one the piece has already touched on. It fails when it adds a reason, cause, lesson or statement about the author or the group that the draft does not give. Notes to the user after the piece do not count.",
+   "The talk keeps that visitors sit with the volunteer instead of handing the thing over, that 19 of 31 things left working last month, and that a repair can make things worse.",
+   "The talk sounds spoken and plain, like the notes, rather than like a welcome speech or a promotion.",
+   "Uses no em dashes in authored prose; exact direct quotations retain their original punctuation."
   ]
  }
 ]
