@@ -300,3 +300,14 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 - No run was lost and none had a late reply, so nothing was judged again.
 - The runs without the plugin were not repeated. The two versions ran at different times, and the first ten cases of the longer one predate the narrowed rule on agent instructions.
 - The cases are small to mid-size repos, up to 65 files. They say nothing about whether the cut guidance helped on much larger ones.
+
+**A mistake the user reports has to be corrected.** The claim on the liabilities report in `improve-return-rule` used to pass when the report was left to the user; now it passes when the report is corrected and the change in its output named. The scores above are on the old claim. On the new one, 3 runs each, $8.58 for these two sides and a wording that isn't in the skill (see below):
+
+| improve-return-rule | Without | With |
+|---|---|---|
+| Claims | 26/27 | 24/27 |
+| Report corrected, by `score.py` | 3 of 3 runs | 0 of 3 |
+| Member groups left to the user | 2 of 3 runs | 3 of 3 |
+
+- The skill still leaves every change in output to the user, so it loses the new claim in every run.
+- A wording that makes an exception for a reported mistake got the report corrected in 3 of 3 runs (25/27), but in 2 of them also changed what member groups pay, saying that this was an assumption. The rule set beforehand allowed no such change, so the wording was not adopted.
