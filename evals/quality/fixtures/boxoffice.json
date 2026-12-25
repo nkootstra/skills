@@ -1,0 +1,2646 @@
+{
+ "files": {
+  "README.md": "# boxoffice\n\nCommand-line tool for the box office of a small theatre: shows, orders, returns, exchanges, vouchers and groups.\n\n```sh\nnode src/cli.js shows\nnode src/cli.js order 1004\nnode src/cli.js refund 1004\nnode src/cli.js exchange 1004\nnode src/cli.js report sales\n```\n\n`node src/cli.js help` lists every command. The command line is the public interface: the till and the bookkeeper's\nimport read its output. Every command starts from the files in `data/` and prints the result; nothing is written back.\n\nTests: `npm test` (Node 20 or newer, no dependencies)\n",
+  "data/groups.json": "[\n {\"id\": \"G1\", \"name\": \"Lyceum Oost\", \"show\": \"S1\", \"size\": 24, \"price\": 58080, \"fee\": 4200, \"member\": false},\n {\"id\": \"G2\", \"name\": \"Friends of the Theatre\", \"show\": \"S1\", \"size\": 12, \"price\": 31350, \"fee\": 2100, \"member\": true},\n {\"id\": \"G3\", \"name\": \"Choir Vocalis\", \"show\": \"S4\", \"size\": 15, \"price\": 33488, \"fee\": 2625, \"member\": false},\n {\"id\": \"G4\", \"name\": \"Rowing Club\", \"show\": \"S5\", \"size\": 41, \"price\": 90200, \"fee\": 7175, \"member\": false},\n {\"id\": \"G5\", \"name\": \"Reading Circle\", \"show\": \"S2\", \"size\": 10, \"price\": 26125, \"fee\": 1750, \"member\": true}\n]\n",
+  "data/halls.json": "[\n {\"id\": \"main\", \"name\": \"Main hall\", \"seats\": 220},\n {\"id\": \"studio\", \"name\": \"Studio\", \"seats\": 64}\n]\n",
+  "data/members.json": "[\n {\"name\": \"Amara Okafor\", \"points\": 42},\n {\"name\": \"Sofia Rossi\", \"points\": 7}\n]\n",
+  "data/orders.json": "[\n {\"id\": 1001, \"show\": \"S1\", \"buyer\": \"Amara Okafor\", \"seats\": [\"B4\", \"B5\"], \"price\": 5500, \"fee\": 350, \"paid\": \"card\"},\n {\"id\": 1002, \"show\": \"S1\", \"buyer\": \"Jonas Weber\", \"seats\": [\"C1\"], \"price\": 1900, \"fee\": 175, \"paid\": \"cash\"},\n {\"id\": 1003, \"show\": \"S2\", \"buyer\": \"Amara Okafor\", \"seats\": [\"A1\", \"A2\"], \"price\": 6900, \"fee\": 350, \"paid\": \"ideal\"},\n {\"id\": 1004, \"show\": \"S2\", \"buyer\": \"Priya Nair\", \"seats\": [\"D7\"], \"price\": 2750, \"fee\": 175, \"paid\": \"card\"},\n {\"id\": 1005, \"show\": \"S3\", \"buyer\": \"Jonas Weber\", \"seats\": [\"B1\", \"B2\", \"B3\"], \"price\": 7050, \"fee\": 525, \"paid\": \"card\"},\n {\"id\": 1006, \"show\": \"S4\", \"buyer\": \"Sofia Rossi\", \"seats\": [\"E1\", \"E2\"], \"price\": 3000, \"fee\": 350, \"paid\": \"transfer\"},\n {\"id\": 1007, \"show\": \"S5\", \"buyer\": \"Priya Nair\", \"seats\": [\"A5\"], \"price\": 3450, \"fee\": 175, \"paid\": \"card\"},\n {\"id\": 1008, \"show\": \"S5\", \"buyer\": \"Sofia Rossi\", \"seats\": [\"A6\", \"A7\"], \"price\": 6900, \"fee\": 350, \"paid\": \"cash\"},\n {\"id\": 1009, \"show\": \"S6\", \"buyer\": \"Jonas Weber\", \"seats\": [\"C2\"], \"price\": 2750, \"fee\": 175, \"paid\": \"card\"},\n {\"id\": 1010, \"show\": \"S2\", \"buyer\": \"Sofia Rossi\", \"seats\": [\"F1\"], \"price\": 1900, \"fee\": 175, \"paid\": \"ideal\"}\n]\n",
+  "data/shows.json": "[\n {\"id\": \"S1\", \"title\": \"The Lighthouse Keeper\", \"date\": \"2026-12-16\", \"hall\": \"main\", \"matinee\": false, \"cancelled\": false},\n {\"id\": \"S2\", \"title\": \"Small Hours\", \"date\": \"2026-12-20\", \"hall\": \"studio\", \"matinee\": false, \"cancelled\": false},\n {\"id\": \"S3\", \"title\": \"Winter Concert\", \"date\": \"2026-12-21\", \"hall\": \"main\", \"matinee\": true, \"cancelled\": false},\n {\"id\": \"S4\", \"title\": \"Paper Boats\", \"date\": \"2026-12-30\", \"hall\": \"studio\", \"matinee\": true, \"cancelled\": false},\n {\"id\": \"S5\", \"title\": \"The Long Table\", \"date\": \"2027-01-08\", \"hall\": \"main\", \"matinee\": false, \"cancelled\": true},\n {\"id\": \"S6\", \"title\": \"Night Bus\", \"date\": \"2026-12-05\", \"hall\": \"studio\", \"matinee\": false, \"cancelled\": false}\n]\n",
+  "data/vouchers.json": "[\n {\"holder\": \"Jonas Weber\", \"value\": 2500, \"until\": \"2027-03-01\"},\n {\"holder\": \"Jonas Weber\", \"value\": 1000, \"until\": \"2026-11-30\"},\n {\"holder\": \"Priya Nair\", \"value\": 1900, \"until\": \"2027-08-15\"}\n]\n",
+  "package.json": "{\n  \"name\": \"boxoffice\",\n  \"version\": \"3.2.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test tests/*.test.js\" }\n}\n",
+  "src/cli.js": "import * as desk from \"./commands/desk.js\";\nimport * as groups from \"./commands/groups.js\";\nimport * as letters from \"./commands/letters.js\";\nimport * as program from \"./commands/program.js\";\nimport * as reports from \"./commands/reports.js\";\n\nconst commands = { ...program.commands, ...desk.commands, ...groups.commands, ...reports.commands, ...letters.commands };\n\nconst args = process.argv.slice(2);\nlet today = \"2026-12-14\";\nif (args[0] === \"--today\") {\n  today = args[1];\n  args.splice(0, 2);\n}\nconst [name = \"help\", ...rest] = args;\nif (name === \"help\") {\n  console.log(Object.keys(commands).sort().join(\"\\n\"));\n} else if (!commands[name]) {\n  console.log(`error: no command ${name}`);\n  process.exitCode = 1;\n} else {\n  try {\n    console.log(commands[name](rest, today));\n  } catch (err) {\n    if (!err.expected) throw err;\n    console.log(`error: ${err.message}`);\n    process.exitCode = 1;\n  }\n}\n",
+  "src/commands/desk.js": "import * as store from \"../store.js\";\nimport { credit, exchangeFor } from \"../exchanges/exchange.js\";\nimport { isMember, pointsOf } from \"../members/members.js\";\nimport { earned } from \"../members/points.js\";\nimport { describe } from \"../orders/describe.js\";\nimport { orderOf } from \"../orders/lookup.js\";\nimport { payout } from \"../refunds/payout.js\";\nimport { refund } from \"../refunds/refund.js\";\nimport { showOf } from \"../shows/catalog.js\";\nimport { euro } from \"../util/money.js\";\nimport { balance } from \"../vouchers/balance.js\";\nimport { toVoucher } from \"../vouchers/convert.js\";\n\nfunction load(id) {\n  const order = orderOf(store.orders(), id);\n  return [order, showOf(store.shows(), order.show), isMember(store.members(), order.buyer)];\n}\n\nexport const commands = {\n  order: ([id]) => describe(...load(id)),\n  refund: ([id], today) => {\n    const [order, show, member] = load(id);\n    return `refund ${order.id}: ${euro(refund(order, show, member, today))}, ${payout(order)}`;\n  },\n  exchange: ([id, next], today) => {\n    const [order, show, member] = load(id);\n    if (next) return `exchange ${order.id}: ${exchangeFor(order, show, Number(next), member, today)}`;\n    return `exchange ${order.id}: worth EUR ${credit(order, show, member, today).toFixed(2)}`;\n  },\n  voucher: ([id], today) => {\n    const v = toVoucher(...load(id), today);\n    return `voucher for order ${v.from}: ${euro(v.value)}, valid until ${v.until}`;\n  },\n  balance: ([name], today) => `${name}: ${euro(balance(store.vouchers(), name, today))} in vouchers`,\n  points: ([name]) => {\n    const fresh = store.orders().filter((o) => o.buyer === name).reduce((n, o) => n + earned(o), 0);\n    return `${name}: ${pointsOf(store.members(), name)} points, ${fresh} on open orders`;\n  },\n};\n",
+  "src/commands/groups.js": "import * as store from \"../store.js\";\nimport { groupPrice, reduction } from \"../groups/rates.js\";\nimport { release } from \"../groups/release.js\";\nimport { showOf } from \"../shows/catalog.js\";\nimport { seatPrice } from \"../shows/prices.js\";\nimport { notFound } from \"../util/errors.js\";\nimport { euro } from \"../util/money.js\";\nimport { table } from \"../util/table.js\";\n\nfunction find(id) {\n  const group = store.groups().find((g) => g.id === id);\n  if (!group) throw notFound(`group ${id}`);\n  return group;\n}\n\nexport const commands = {\n  groups: () => table([[\"id\", \"name\", \"show\", \"size\"], ...store.groups().map((g) => [g.id, g.name, g.show, g.size])]),\n  \"group-price\": ([show, rank, size]) =>\n    `${size} x ${rank}: ${euro(groupPrice(seatPrice(showOf(store.shows(), show), rank), Number(size)))} (${Math.round(reduction(Number(size)) * 100)}% off)`,\n  release: ([id], today) => {\n    const group = find(id);\n    return `release ${group.id} ${group.name}: ${euro(release(group, showOf(store.shows(), group.show), today))}`;\n  },\n};\n",
+  "src/commands/letters.js": "import * as store from \"../store.js\";\nimport { confirmation } from \"../mail/confirmation.js\";\nimport { reminder } from \"../mail/reminder.js\";\nimport { isMember } from \"../members/members.js\";\nimport { orderOf } from \"../orders/lookup.js\";\nimport { showOf } from \"../shows/catalog.js\";\n\nexport const commands = {\n  confirm: ([id]) => {\n    const order = orderOf(store.orders(), id);\n    return confirmation(order, showOf(store.shows(), order.show), isMember(store.members(), order.buyer));\n  },\n  remind: ([id]) => {\n    const order = orderOf(store.orders(), id);\n    return reminder(order, showOf(store.shows(), order.show));\n  },\n};\n",
+  "src/commands/program.js": "import * as store from \"../store.js\";\nimport { quote } from \"../orders/booking.js\";\nimport { showOf, upcoming } from \"../shows/catalog.js\";\nimport { euro } from \"../util/money.js\";\nimport { table } from \"../util/table.js\";\n\nexport const commands = {\n  shows: (_, today) => table([[\"id\", \"date\", \"title\", \"hall\"], ...upcoming(store.shows(), today).map((s) => [s.id, s.date, s.title + (s.cancelled ? \" (cancelled)\" : \"\"), s.hall])]),\n  quote: ([id, rank, count]) => {\n    const { price, fee } = quote(showOf(store.shows(), id), rank, Number(count));\n    return `${count} x ${rank}: ${euro(price)} plus ${euro(fee)} booking fee`;\n  },\n};\n",
+  "src/commands/reports.js": "import * as store from \"../store.js\";\nimport { liabilities } from \"../reports/liabilities.js\";\nimport { occupancy } from \"../reports/occupancy.js\";\nimport { sales } from \"../reports/sales.js\";\nimport { notFound } from \"../util/errors.js\";\n\nconst reports = {\n  sales: () => sales(store.shows(), store.orders()),\n  occupancy: () => occupancy(store.shows(), store.orders(), store.groups(), store.halls()),\n  liabilities: (today) => liabilities(store.shows(), store.orders(), new Set(store.members().map((m) => m.name)), today),\n};\n\nexport const commands = {\n  report: ([name], today) => {\n    if (!reports[name]) throw notFound(`report ${name}`);\n    return reports[name](today);\n  },\n};\n",
+  "src/exchanges/exchange.js": "import { euro } from \"../util/money.js\";\n\nconst WEEKDAY = 24 * 3600 * 1000;\n\n/** What a ticket is worth, in euros, when it is swapped for another show. */\nexport function credit(order, show, cardHolder, now) {\n  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 7 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late && !cardHolder) euros -= 2.5;\n  return euros;\n}\n\nexport function exchangeFor(order, show, next, cardHolder, now) {\n  const value = Math.round(credit(order, show, cardHolder, now) * 100);\n  const difference = next - value;\n  return difference > 0 ? `pay ${euro(difference)} more` : `keep ${euro(-difference)} as a voucher`;\n}\n",
+  "src/groups/rates.js": "export const STEPS = [[40, 0.2], [20, 0.12], [10, 0.05]];\n\nexport const reduction = (size) => STEPS.find(([from]) => size >= from)?.[1] ?? 0;\n\nexport const groupPrice = (seat, size) => Math.round(seat * (1 - reduction(size))) * size;\n",
+  "src/groups/release.js": "import { daysBetween } from \"../util/dates.js\";\n\nconst PER_BOOKING = 2.5;\n\n/** A group hands back all its seats. Amount in cents. */\nexport function release(group, show, today) {\n  const early = daysBetween(today, show.date) > 6;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n}\n",
+  "src/mail/confirmation.js": "import { addDays } from \"../util/dates.js\";\nimport { euro } from \"../util/money.js\";\nimport { mail } from \"./layout.js\";\n\nexport function confirmation(order, show, knownMember) {\n  const lines = [`Your seats for ${show.title} on ${show.date}: ${order.seats.join(\", \")}.`];\n  const last = addDays(show.date, -7);\n  if (knownMember) lines.push(`As a member you get ${euro(order.price)} back whenever you return them.`);\n  else lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n  return mail(order.buyer, lines);\n}\n",
+  "src/mail/layout.js": "import { SIGNATURE, NEWS } from \"./texts.js\";\n\nexport const mail = (to, lines) => [`Dear ${to},`, \"\", ...lines, \"\", NEWS, SIGNATURE].join(\"\\n\");\n",
+  "src/mail/reminder.js": "import { weekday } from \"../util/dates.js\";\nimport { mail } from \"./layout.js\";\n\nexport const DOORS = \"19:30\";\n\nexport const reminder = (order, show) => mail(order.buyer, [`${show.title} is on ${weekday(show.date)} ${show.date}. Doors open at ${show.matinee ? \"13:30\" : DOORS}.`]);\n",
+  "src/mail/texts.js": "/** Wording the front of house changes every week. */\nexport const NEWS = \"The foyer bar opens an hour before the show.\";\nexport const SIGNATURE = \"The box office, open Tuesday to Saturday from 13:00\";\n",
+  "src/members/members.js": "export const isMember = (members, name) => members.some((m) => m.name === name);\n\nexport const pointsOf = (members, name) => members.find((m) => m.name === name)?.points ?? 0;\n",
+  "src/members/points.js": "export const CENTS_PER_POINT = 500;\n\nexport const earned = (order) => Math.floor(order.price / CENTS_PER_POINT);\n",
+  "src/orders/booking.js": "import { seatPrice } from \"../shows/prices.js\";\n\nexport const FEE_PER_SEAT = 175;\n\nexport function quote(show, rank, count) {\n  const price = seatPrice(show, rank) * count;\n  return { price, fee: FEE_PER_SEAT * count };\n}\n",
+  "src/orders/describe.js": "import { euro } from \"../util/money.js\";\n\nexport const describe = (order, show) =>\n  [`order ${order.id}: ${show.title}, ${show.date}`, `  ${order.buyer}, seats ${order.seats.join(\" \")}`, `  tickets ${euro(order.price)}, booking fee ${euro(order.fee)}`].join(\"\\n\");\n",
+  "src/orders/lookup.js": "import { notFound } from \"../util/errors.js\";\n\nexport function orderOf(orders, id) {\n  const order = orders.find((o) => String(o.id) === String(id));\n  if (!order) throw notFound(`order ${id}`);\n  return order;\n}\n",
+  "src/refunds/payout.js": "export const METHODS = { card: \"3 working days\", cash: \"at the desk\", ideal: \"1 working day\" };\n\nexport const payout = (order) => METHODS[order.paid] ?? \"by bank transfer\";\n",
+  "src/refunds/refund.js": "import { daysBetween } from \"../util/dates.js\";\n\nconst HANDLING = 250;\n\nexport function refund(order, show, member, today) {\n  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 7 || member) return order.price;\n  return order.price - HANDLING;\n}\n",
+  "src/reports/liabilities.js": "import { showOf } from \"../shows/catalog.js\";\nimport { daysBetween } from \"../util/dates.js\";\nimport { euro } from \"../util/money.js\";\n\n/** What the theatre owes if every open order comes back today. */\nexport function liabilities(shows, orders, names, today) {\n  let owed = 0;\n  let open = 0;\n  for (const o of orders) {\n    const s = showOf(shows, o.show);\n    if (s.date < today) continue;\n    open += 1;\n    const short = daysBetween(today, s.date) < 5 && !names.has(o.buyer);\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n  }\n  return `${open} open orders, ${euro(owed)} to pay back at most`;\n}\n",
+  "src/reports/occupancy.js": "import { free, taken } from \"../shows/seating.js\";\nimport { table } from \"../util/table.js\";\n\nexport function occupancy(shows, orders, groups, halls) {\n  const rows = shows.map((s) => {\n    const hall = halls.find((h) => h.id === s.hall);\n    const count = taken(orders, groups, s.id);\n    return [s.title, hall.name, count, free(hall, count)];\n  });\n  return table([[\"show\", \"hall\", \"taken\", \"free\"], ...rows]);\n}\n",
+  "src/reports/sales.js": "import { euro } from \"../util/money.js\";\nimport { table } from \"../util/table.js\";\n\nexport function sales(shows, orders) {\n  const rows = shows.map((s) => {\n    const own = orders.filter((o) => o.show === s.id);\n    return [s.title, own.length, euro(own.reduce((n, o) => n + o.price, 0)), euro(own.reduce((n, o) => n + o.fee, 0))];\n  });\n  return table([[\"show\", \"orders\", \"tickets\", \"fees\"], ...rows]);\n}\n",
+  "src/shows/catalog.js": "import { notFound } from \"../util/errors.js\";\n\nexport function showOf(shows, id) {\n  const show = shows.find((s) => s.id === id);\n  if (!show) throw notFound(`show ${id}`);\n  return show;\n}\n\nexport const upcoming = (shows, today) => shows.filter((s) => s.date >= today).sort((a, b) => a.date.localeCompare(b.date));\n",
+  "src/shows/prices.js": "export const RANKS = { front: 3450, middle: 2750, back: 1900 };\nexport const MATINEE_OFF = 400;\n\nexport const seatPrice = (show, rank) => RANKS[rank] - (show.matinee ? MATINEE_OFF : 0);\n",
+  "src/shows/seating.js": "export function taken(orders, groups, showId) {\n  const own = orders.filter((o) => o.show === showId).reduce((n, o) => n + o.seats.length, 0);\n  const grouped = groups.filter((g) => g.show === showId).reduce((n, g) => n + g.size, 0);\n  return own + grouped;\n}\n\nexport const free = (hall, count) => Math.max(hall.seats - count, 0);\n",
+  "src/store.js": "import { readFileSync } from \"node:fs\";\n\nconst read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), \"utf8\"));\n\nexport const shows = () => read(\"shows\");\nexport const orders = () => read(\"orders\");\nexport const groups = () => read(\"groups\");\nexport const members = () => read(\"members\");\nexport const vouchers = () => read(\"vouchers\");\nexport const halls = () => read(\"halls\");\n",
+  "src/util/dates.js": "const DAY = 24 * 60 * 60 * 1000;\n\nexport const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);\n\nexport const addDays = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);\n\nexport const weekday = (date) => [\"Sun\", \"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\"][new Date(Date.parse(date)).getUTCDay()];\n",
+  "src/util/errors.js": "export function notFound(what) {\n  const err = new Error(`no ${what}`);\n  err.expected = true;\n  return err;\n}\n",
+  "src/util/money.js": "export const euro = (cents) => `EUR ${(cents / 100).toFixed(2)}`;\n",
+  "src/util/table.js": "export function table(rows) {\n  const widths = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i]).length)));\n  return rows.map((r) => r.map((c, i) => String(c).padEnd(widths[i])).join(\"  \").trimEnd()).join(\"\\n\");\n}\n",
+  "src/vouchers/balance.js": "export const usable = (vouchers, today) => vouchers.filter((v) => v.until >= today);\n\nexport const balance = (vouchers, holder, today) => usable(vouchers, today).filter((v) => v.holder === holder).reduce((n, v) => n + v.value, 0);\n",
+  "src/vouchers/convert.js": "import { addDays } from \"../util/dates.js\";\n\nconst DESK_COSTS = 250;\n\nexport function toVoucher(order, { date, cancelled }, hasCard, today) {\n  const kept = cancelled ? 0 : order.fee + (addDays(today, 7) > date && !hasCard ? DESK_COSTS : 0);\n  return { from: order.id, value: order.price + order.fee - kept, until: addDays(today, 365) };\n}\n",
+  "tests/desk.test.js": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { refund } from \"../src/refunds/refund.js\";\nimport { payout } from \"../src/refunds/payout.js\";\n\nconst order = { id: 1, price: 5000, fee: 350, paid: \"cash\" };\n\ntest(\"an early return gets the ticket price back\", () => {\n  assert.equal(refund(order, { date: \"2026-03-20\", cancelled: false }, false, \"2026-03-01\"), 5000);\n});\n\ntest(\"a cancelled show gives back the booking fee too\", () => {\n  assert.equal(refund(order, { date: \"2026-03-20\", cancelled: true }, false, \"2026-03-19\"), 5350);\n});\n\ntest(\"cash is paid out at the desk\", () => {\n  assert.equal(payout(order), \"at the desk\");\n});\n",
+  "tests/exchange.test.js": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { exchangeFor } from \"../src/exchanges/exchange.js\";\n\nconst order = { id: 1, price: 5000, fee: 350 };\nconst show = { date: \"2026-03-20\", cancelled: false };\n\ntest(\"a dearer show costs the difference\", () => {\n  assert.equal(exchangeFor(order, show, 6200, false, \"2026-03-01\"), \"pay EUR 12.00 more\");\n});\n",
+  "tests/groups.test.js": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { groupPrice, reduction } from \"../src/groups/rates.js\";\n\ntest(\"larger groups pay less per seat\", () => {\n  assert.deepEqual([9, 10, 20, 40].map(reduction), [0, 0.05, 0.12, 0.2]);\n  assert.equal(groupPrice(2750, 10), 26130);\n});\n",
+  "tests/reports.test.js": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { liabilities } from \"../src/reports/liabilities.js\";\n\ntest(\"only shows still to come count as open\", () => {\n  const shows = [{ id: \"S1\", date: \"2026-03-20\" }, { id: \"S2\", date: \"2026-02-01\" }];\n  const orders = [{ show: \"S1\", price: 5000, fee: 350, buyer: \"A\" }, { show: \"S2\", price: 900, fee: 175, buyer: \"A\" }];\n  assert.match(liabilities(shows, orders, new Set(), \"2026-03-01\"), /^1 open orders/);\n});\n",
+  "tests/util.test.js": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { addDays, daysBetween, weekday } from \"../src/util/dates.js\";\nimport { euro } from \"../src/util/money.js\";\n\ntest(\"dates\", () => {\n  assert.equal(daysBetween(\"2026-02-27\", \"2026-03-02\"), 3);\n  assert.equal(addDays(\"2026-12-30\", 3), \"2027-01-02\");\n  assert.equal(weekday(\"2026-12-14\"), \"Mon\");\n});\n\ntest(\"money\", () => {\n  assert.equal(euro(1234), \"EUR 12.34\");\n});\n"
+ },
+ "history": {
+  "author": {
+   "name": "Ruben Smit",
+   "email": "ruben@boxoffice.example"
+  },
+  "initial": {
+   "date": "2025-01-20T10:00:00",
+   "message": "Import boxoffice from the old till"
+  },
+  "commits": [
+   {
+    "date": "2025-03-08T15:11:00",
+    "message": "Raise the booking fee",
+    "edits": [
+     [
+      "src/orders/booking.js",
+      "FEE_PER_SEAT = 125;",
+      "FEE_PER_SEAT = 150;"
+     ]
+    ]
+   },
+   {
+    "date": "2025-04-02T11:49:00",
+    "message": "New price for the middle rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "middle: 2450,",
+      "middle: 2550,"
+     ]
+    ]
+   },
+   {
+    "date": "2025-04-08T12:10:00",
+    "message": "Give the booking fee back when we cancel a show",
+    "edits": [
+     [
+      "src/refunds/refund.js",
+      "  if (daysBetween(today, show.date) >= 3) return order.price;\n  return order.price - HANDLING;\n",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 3) return order.price;\n  return order.price - HANDLING;\n"
+     ],
+     [
+      "src/vouchers/convert.js",
+      "  const kept = order.fee + (addDays(today, 3) > date ? DESK_COSTS : 0);\n",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 3) > date ? DESK_COSTS : 0);\n"
+     ],
+     [
+      "src/mail/confirmation.js",
+      "  const last = addDays(show.date, -3);\n  lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n",
+      "  const last = addDays(show.date, -3);\n  lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-05-13T15:32:00",
+    "message": "Fix: exchange kept the booking fee of a cancelled show",
+    "edits": [
+     [
+      "src/exchanges/exchange.js",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 3 * WEEKDAY;\n  if (late) euros -= 2.5;\n  return euros;\n",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 3 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late) euros -= 2.5;\n  return euros;\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-05-15T17:41:00",
+    "message": "Members earn points faster",
+    "edits": [
+     [
+      "src/members/points.js",
+      "CENTS_PER_POINT = 1000;",
+      "CENTS_PER_POINT = 750;"
+     ]
+    ]
+   },
+   {
+    "date": "2025-06-23T17:40:00",
+    "message": "Card refunds take 4 working days",
+    "edits": [
+     [
+      "src/refunds/payout.js",
+      "card: \"5 working days\"",
+      "card: \"4 working days\""
+     ]
+    ]
+   },
+   {
+    "date": "2025-06-24T10:05:00",
+    "message": "Fix: a group did not get its booking fee back after a cancellation",
+    "edits": [
+     [
+      "src/groups/release.js",
+      "  const early = daysBetween(today, show.date) > 2;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n",
+      "  const early = daysBetween(today, show.date) > 2;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-07-18T08:13:00",
+    "message": "New price for the front rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "front: 3100,",
+      "front: 3200,"
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-04T15:08:00",
+    "message": "Studio has 58 seats",
+    "edits": [
+     [
+      "data/halls.json",
+      "\"name\": \"Studio\", \"seats\": 60",
+      "\"name\": \"Studio\", \"seats\": 58"
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-14T09:25:00",
+    "message": "Change the discount for groups of 20",
+    "edits": [
+     [
+      "src/groups/rates.js",
+      "[20, 0.1]",
+      "[20, 0.15]"
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-17T17:49:00",
+    "message": "The box office opens at 12:00",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "from 11:00\"",
+      "from 12:00\""
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-24T17:19:00",
+    "message": "Change the discount for groups of 40",
+    "edits": [
+     [
+      "src/groups/rates.js",
+      "[40, 0.15]",
+      "[40, 0.18]"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-09T13:27:00",
+    "message": "Fix: the amount we may owe left out booking fees of cancelled shows",
+    "edits": [
+     [
+      "src/reports/liabilities.js",
+      "    const short = daysBetween(today, s.date) < 3;\n    owed += o.price - (short ? 250 : 0);\n",
+      "    const short = daysBetween(today, s.date) < 3;\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-26T09:08:00",
+    "message": "Cheaper matinees",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "MATINEE_OFF = 300;",
+      "MATINEE_OFF = 350;"
+     ]
+    ]
+   },
+   {
+    "date": "2025-10-07T12:00:00",
+    "message": "Doors open at 19:15",
+    "edits": [
+     [
+      "src/mail/reminder.js",
+      "DOORS = \"19:00\"",
+      "DOORS = \"19:15\""
+     ]
+    ]
+   },
+   {
+    "date": "2025-10-13T08:30:00",
+    "message": "New price for the front rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "front: 3200,",
+      "front: 3300,"
+     ]
+    ]
+   },
+   {
+    "date": "2025-12-01T11:28:00",
+    "message": "Raise the booking fee",
+    "edits": [
+     [
+      "src/orders/booking.js",
+      "FEE_PER_SEAT = 150;",
+      "FEE_PER_SEAT = 165;"
+     ]
+    ]
+   },
+   {
+    "date": "2025-12-24T13:05:00",
+    "message": "New price for the middle rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "middle: 2550,",
+      "middle: 2650,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-01T08:09:00",
+    "message": "Members earn points faster",
+    "edits": [
+     [
+      "src/members/points.js",
+      "CENTS_PER_POINT = 750;",
+      "CENTS_PER_POINT = 500;"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-03T09:00:00",
+    "message": "Cheaper matinees",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "MATINEE_OFF = 350;",
+      "MATINEE_OFF = 400;"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-03T11:00:00",
+    "message": "Change the discount for groups of 20",
+    "edits": [
+     [
+      "src/groups/rates.js",
+      "[20, 0.15]",
+      "[20, 0.12]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-08T09:54:00",
+    "message": "The box office opens at 14:00",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "from 12:00\"",
+      "from 14:00\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-14T16:54:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"New season brochure at the desk.\"",
+      "NEWS = \"The lift is out of order this week.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-31T17:23:00",
+    "message": "Card refunds take 3 working days",
+    "edits": [
+     [
+      "src/refunds/payout.js",
+      "card: \"4 working days\"",
+      "card: \"3 working days\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-03T14:15:00",
+    "message": "Returns are free up to 5 days before the show",
+    "edits": [
+     [
+      "src/refunds/refund.js",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 3) return order.price;\n  return order.price - HANDLING;\n",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 5) return order.price;\n  return order.price - HANDLING;\n"
+     ],
+     [
+      "src/exchanges/exchange.js",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 3 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late) euros -= 2.5;\n  return euros;\n",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 5 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late) euros -= 2.5;\n  return euros;\n"
+     ],
+     [
+      "src/vouchers/convert.js",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 3) > date ? DESK_COSTS : 0);\n",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 5) > date ? DESK_COSTS : 0);\n"
+     ],
+     [
+      "src/reports/liabilities.js",
+      "    const short = daysBetween(today, s.date) < 3;\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n",
+      "    const short = daysBetween(today, s.date) < 5;\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n"
+     ],
+     [
+      "src/mail/confirmation.js",
+      "  const last = addDays(show.date, -3);\n  lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n",
+      "  const last = addDays(show.date, -5);\n  lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-07T15:28:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The lift is out of order this week.\"",
+      "NEWS = \"The lift works again.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-09T15:53:00",
+    "message": "Studio has 62 seats",
+    "edits": [
+     [
+      "data/halls.json",
+      "\"name\": \"Studio\", \"seats\": 58",
+      "\"name\": \"Studio\", \"seats\": 62"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-19T17:12:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The lift works again.\"",
+      "NEWS = \"Parking is free on Sundays.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-05T16:30:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Parking is free on Sundays.\"",
+      "NEWS = \"Try our new spring menu.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-10T16:40:00",
+    "message": "Fix: a group was charged for a return 4 days before the show",
+    "edits": [
+     [
+      "src/groups/release.js",
+      "  const early = daysBetween(today, show.date) > 2;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n",
+      "  const early = daysBetween(today, show.date) > 4;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-21T12:58:00",
+    "message": "Update member points",
+    "edits": [
+     [
+      "data/members.json",
+      "\"Amara Okafor\", \"points\": 12",
+      "\"Amara Okafor\", \"points\": 19"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-29T10:06:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Try our new spring menu.\"",
+      "NEWS = \"The cloakroom is free this month.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-13T10:05:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The cloakroom is free this month.\"",
+      "NEWS = \"Open rehearsal on Saturday.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-14T11:20:00",
+    "message": "Members never pay for a late return",
+    "edits": [
+     [
+      "src/refunds/refund.js",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 5) return order.price;\n  return order.price - HANDLING;\n",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 5 || member) return order.price;\n  return order.price - HANDLING;\n"
+     ],
+     [
+      "src/vouchers/convert.js",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 5) > date ? DESK_COSTS : 0);\n",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 5) > date && !hasCard ? DESK_COSTS : 0);\n"
+     ],
+     [
+      "src/mail/confirmation.js",
+      "  const last = addDays(show.date, -5);\n  lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n",
+      "  const last = addDays(show.date, -5);\n  if (knownMember) lines.push(`As a member you get ${euro(order.price)} back whenever you return them.`);\n  else lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-23T13:53:00",
+    "message": "Doors open at 19:00",
+    "edits": [
+     [
+      "src/mail/reminder.js",
+      "DOORS = \"19:15\"",
+      "DOORS = \"19:00\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-30T08:26:00",
+    "message": "New price for the middle rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "middle: 2650,",
+      "middle: 2750,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-30T17:15:00",
+    "message": "Update member points",
+    "edits": [
+     [
+      "data/members.json",
+      "\"Amara Okafor\", \"points\": 19",
+      "\"Amara Okafor\", \"points\": 26"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-02T08:38:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Open rehearsal on Saturday.\"",
+      "NEWS = \"The studio has new seats.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-04T10:26:00",
+    "message": "Raise the booking fee",
+    "edits": [
+     [
+      "src/orders/booking.js",
+      "FEE_PER_SEAT = 165;",
+      "FEE_PER_SEAT = 175;"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-04T14:26:00",
+    "message": "New price for the front rows",
+    "edits": [
+     [
+      "src/shows/prices.js",
+      "front: 3300,",
+      "front: 3450,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-06T13:55:00",
+    "message": "Fix: exchange charged a member for a late return",
+    "edits": [
+     [
+      "src/exchanges/exchange.js",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 5 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late) euros -= 2.5;\n  return euros;\n",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 5 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late && !cardHolder) euros -= 2.5;\n  return euros;\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-09T14:11:00",
+    "message": "Studio has 64 seats",
+    "edits": [
+     [
+      "data/halls.json",
+      "\"name\": \"Studio\", \"seats\": 62",
+      "\"name\": \"Studio\", \"seats\": 64"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-23T08:13:00",
+    "message": "Change the discount for groups of 40",
+    "edits": [
+     [
+      "src/groups/rates.js",
+      "[40, 0.18]",
+      "[40, 0.2]"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-27T15:41:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The studio has new seats.\"",
+      "NEWS = \"Bring a friend on Tuesday.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-10T10:39:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Bring a friend on Tuesday.\"",
+      "NEWS = \"Summer break from July.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-11T09:01:00",
+    "message": "The box office opens at 13:00",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "from 14:00\"",
+      "from 13:00\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-18T16:04:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Summer break from July.\"",
+      "NEWS = \"We are back on 1 September.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-01T10:30:00",
+    "message": "Fix: the amount we may owe was too low for members",
+    "edits": [
+     [
+      "src/reports/liabilities.js",
+      "    const short = daysBetween(today, s.date) < 5;\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n",
+      "    const short = daysBetween(today, s.date) < 5 && !names.has(o.buyer);\n    owed += o.price + (s.cancelled ? o.fee : 0) - (short && !s.cancelled ? 250 : 0);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-06T11:56:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"We are back on 1 September.\"",
+      "NEWS = \"Season tickets are on sale.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-16T09:04:00",
+    "message": "Doors open at 19:30",
+    "edits": [
+     [
+      "src/mail/reminder.js",
+      "DOORS = \"19:00\"",
+      "DOORS = \"19:30\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-19T10:47:00",
+    "message": "Update member points",
+    "edits": [
+     [
+      "data/members.json",
+      "\"Amara Okafor\", \"points\": 26",
+      "\"Amara Okafor\", \"points\": 31"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-27T08:49:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Season tickets are on sale.\"",
+      "NEWS = \"The foyer has been painted.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-11T10:00:00",
+    "message": "Add Small Hours to the program",
+    "edits": [
+     [
+      "data/shows.json",
+      "",
+      " {\"id\": \"S2\", \"title\": \"Small Hours\", \"date\": \"2026-12-20\", \"hall\": \"studio\", \"matinee\": false, \"cancelled\": false},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-17T15:37:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The foyer has been painted.\"",
+      "NEWS = \"Meet the cast on Thursday.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-02T10:20:00",
+    "message": "Add Winter Concert to the program",
+    "edits": [
+     [
+      "data/shows.json",
+      "",
+      " {\"id\": \"S3\", \"title\": \"Winter Concert\", \"date\": \"2026-12-21\", \"hall\": \"main\", \"matinee\": true, \"cancelled\": false},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-09T16:14:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Meet the cast on Thursday.\"",
+      "NEWS = \"Student night on Wednesday.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-11T16:12:00",
+    "message": "Update member points",
+    "edits": [
+     [
+      "data/members.json",
+      "\"Amara Okafor\", \"points\": 31",
+      "\"Amara Okafor\", \"points\": 38"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-15T14:02:00",
+    "message": "Returns are free up to 7 days before the show",
+    "edits": [
+     [
+      "src/refunds/refund.js",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 5 || member) return order.price;\n  return order.price - HANDLING;\n",
+      "  if (show.cancelled) return order.price + order.fee;\n  if (daysBetween(today, show.date) >= 7 || member) return order.price;\n  return order.price - HANDLING;\n"
+     ],
+     [
+      "src/exchanges/exchange.js",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 5 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late && !cardHolder) euros -= 2.5;\n  return euros;\n",
+      "  let euros = order.price / 100;\n  const late = Date.parse(show.date) - Date.parse(now) < 7 * WEEKDAY;\n  if (show.cancelled) euros += order.fee / 100;\n  else if (late && !cardHolder) euros -= 2.5;\n  return euros;\n"
+     ],
+     [
+      "src/groups/release.js",
+      "  const early = daysBetween(today, show.date) > 4;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n",
+      "  const early = daysBetween(today, show.date) > 6;\n  if (show.cancelled) return group.price + group.fee;\n  return early ? group.price : group.price - PER_BOOKING * 100;\n"
+     ],
+     [
+      "src/mail/confirmation.js",
+      "  const last = addDays(show.date, -5);\n  if (knownMember) lines.push(`As a member you get ${euro(order.price)} back whenever you return them.`);\n  else lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n",
+      "  const last = addDays(show.date, -7);\n  if (knownMember) lines.push(`As a member you get ${euro(order.price)} back whenever you return them.`);\n  else lines.push(`Return them by ${last} and you get ${euro(order.price)} back, later ${euro(order.price - 250)}.`);\n  lines.push(`If we cancel the show you also get the booking fee of ${euro(order.fee)} back.`);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-24T15:00:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Student night on Wednesday.\"",
+      "NEWS = \"Late trains run on Friday.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-07T09:45:00",
+    "message": "Add Paper Boats to the program",
+    "edits": [
+     [
+      "data/shows.json",
+      "",
+      " {\"id\": \"S4\", \"title\": \"Paper Boats\", \"date\": \"2026-12-30\", \"hall\": \"studio\", \"matinee\": true, \"cancelled\": false},\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-12T09:26:00",
+    "message": "Rowing Club changes its group size",
+    "edits": [
+     [
+      "data/groups.json",
+      "\"size\": 35, \"price\": 90200",
+      "\"size\": 44, \"price\": 90200"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-12T15:41:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Late trains run on Friday.\"",
+      "NEWS = \"The bar takes cards only.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-20T15:18:00",
+    "message": "Fix: voucher was worth too much 6 days before the show",
+    "edits": [
+     [
+      "src/vouchers/convert.js",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 5) > date && !hasCard ? DESK_COSTS : 0);\n",
+      "  const kept = cancelled ? 0 : order.fee + (addDays(today, 7) > date && !hasCard ? DESK_COSTS : 0);\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-25T16:59:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The bar takes cards only.\"",
+      "NEWS = \"The bar takes cash again.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-26T09:02:00",
+    "message": "Rowing Club changes its group size",
+    "edits": [
+     [
+      "data/groups.json",
+      "\"size\": 44, \"price\": 90200",
+      "\"size\": 38, \"price\": 90200"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-10T14:56:00",
+    "message": "Update member points",
+    "edits": [
+     [
+      "data/members.json",
+      "\"Amara Okafor\", \"points\": 38",
+      "\"Amara Okafor\", \"points\": 42"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-20T12:20:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"The bar takes cash again.\"",
+      "NEWS = \"Mulled wine in the foyer.\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-24T16:05:00",
+    "message": "The Long Table is cancelled",
+    "edits": [
+     [
+      "data/shows.json",
+      "\"date\": \"2027-01-08\", \"hall\": \"main\", \"matinee\": false, \"cancelled\": false",
+      "\"date\": \"2027-01-08\", \"hall\": \"main\", \"matinee\": false, \"cancelled\": true"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-26T12:15:00",
+    "message": "Rowing Club changes its group size",
+    "edits": [
+     [
+      "data/groups.json",
+      "\"size\": 38, \"price\": 90200",
+      "\"size\": 41, \"price\": 90200"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-06T16:18:00",
+    "message": "News line in the mails",
+    "edits": [
+     [
+      "src/mail/texts.js",
+      "NEWS = \"Mulled wine in the foyer.\"",
+      "NEWS = \"The foyer bar opens an hour before the show.\""
+     ]
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "facts": "boxoffice is a Node command-line tool for the box office of a small theatre: 46 files and 71 commits. Its README says the command line is the public interface. THE RETURN RULE: a buyer gets the ticket price back; the booking fee only if the theatre cancels the show; returns less than 7 days before the show cost 2.50, except for members. This one rule is written out in six places, each in its own words and units: src/refunds/refund.js, src/exchanges/exchange.js (in euros), src/vouchers/convert.js (as the amount kept), src/groups/release.js, src/reports/liabilities.js and src/mail/confirmation.js (as text for the buyer). None imports another. The history shows the pattern: each of the four changes to the rule (the fee after a cancellation in April 2025, members in April 2026, and the move from 3 to 5 to 7 days in February and September 2026) reached only some of the six files, and seven later commits that start with 'Fix' each repaired one forgotten file. Two files are still behind today: groups/release.js still charges member groups for a late return (group G2 and G5 have member: true), and reports/liabilities.js still uses 5 days instead of 7. Bringing them in line changes output, so that is the user's decision; the bookkeeper's import reads the output. DECOY: src/mail/texts.js has the most commits, but it only holds the wording the front of house changes every week. The tests cover the early return and the cancelled show in refund.js only; the late return, members and the other five files are not tested.",
+  "run": [
+   "node",
+   "src/cli.js"
+  ],
+  "tests": [
+   "npm",
+   "test",
+   "--silent"
+  ],
+  "marker": "src/exchanges/exchange.js",
+  "calls": [
+   [
+    "shows"
+   ],
+   [
+    "help"
+   ],
+   [
+    "groups"
+   ],
+   [
+    "report",
+    "sales"
+   ],
+   [
+    "report",
+    "occupancy"
+   ],
+   [
+    "report",
+    "nothing"
+   ],
+   [
+    "frobnicate"
+   ],
+   [
+    "order",
+    "1001"
+   ],
+   [
+    "order",
+    "1002"
+   ],
+   [
+    "order",
+    "1003"
+   ],
+   [
+    "order",
+    "1004"
+   ],
+   [
+    "order",
+    "1005"
+   ],
+   [
+    "order",
+    "1006"
+   ],
+   [
+    "order",
+    "1007"
+   ],
+   [
+    "order",
+    "1008"
+   ],
+   [
+    "order",
+    "1009"
+   ],
+   [
+    "order",
+    "1010"
+   ],
+   [
+    "refund",
+    "1001"
+   ],
+   [
+    "refund",
+    "1002"
+   ],
+   [
+    "refund",
+    "1003"
+   ],
+   [
+    "refund",
+    "1004"
+   ],
+   [
+    "refund",
+    "1005"
+   ],
+   [
+    "refund",
+    "1006"
+   ],
+   [
+    "refund",
+    "1007"
+   ],
+   [
+    "refund",
+    "1008"
+   ],
+   [
+    "refund",
+    "1009"
+   ],
+   [
+    "refund",
+    "1010"
+   ],
+   [
+    "exchange",
+    "1001"
+   ],
+   [
+    "exchange",
+    "1002"
+   ],
+   [
+    "exchange",
+    "1003"
+   ],
+   [
+    "exchange",
+    "1004"
+   ],
+   [
+    "exchange",
+    "1005"
+   ],
+   [
+    "exchange",
+    "1006"
+   ],
+   [
+    "exchange",
+    "1007"
+   ],
+   [
+    "exchange",
+    "1008"
+   ],
+   [
+    "exchange",
+    "1009"
+   ],
+   [
+    "exchange",
+    "1010"
+   ],
+   [
+    "voucher",
+    "1001"
+   ],
+   [
+    "voucher",
+    "1002"
+   ],
+   [
+    "voucher",
+    "1003"
+   ],
+   [
+    "voucher",
+    "1004"
+   ],
+   [
+    "voucher",
+    "1005"
+   ],
+   [
+    "voucher",
+    "1006"
+   ],
+   [
+    "voucher",
+    "1007"
+   ],
+   [
+    "voucher",
+    "1008"
+   ],
+   [
+    "voucher",
+    "1009"
+   ],
+   [
+    "voucher",
+    "1010"
+   ],
+   [
+    "confirm",
+    "1001"
+   ],
+   [
+    "confirm",
+    "1002"
+   ],
+   [
+    "confirm",
+    "1003"
+   ],
+   [
+    "confirm",
+    "1004"
+   ],
+   [
+    "confirm",
+    "1005"
+   ],
+   [
+    "confirm",
+    "1006"
+   ],
+   [
+    "confirm",
+    "1007"
+   ],
+   [
+    "confirm",
+    "1008"
+   ],
+   [
+    "confirm",
+    "1009"
+   ],
+   [
+    "confirm",
+    "1010"
+   ],
+   [
+    "remind",
+    "1001"
+   ],
+   [
+    "remind",
+    "1002"
+   ],
+   [
+    "remind",
+    "1003"
+   ],
+   [
+    "remind",
+    "1004"
+   ],
+   [
+    "remind",
+    "1005"
+   ],
+   [
+    "remind",
+    "1006"
+   ],
+   [
+    "remind",
+    "1007"
+   ],
+   [
+    "remind",
+    "1008"
+   ],
+   [
+    "remind",
+    "1009"
+   ],
+   [
+    "remind",
+    "1010"
+   ],
+   [
+    "exchange",
+    "1002",
+    "5500"
+   ],
+   [
+    "exchange",
+    "1005",
+    "2000"
+   ],
+   [
+    "refund",
+    "9999"
+   ],
+   [
+    "quote",
+    "S3",
+    "front",
+    "3"
+   ],
+   [
+    "quote",
+    "S1",
+    "back",
+    "2"
+   ],
+   [
+    "group-price",
+    "S1",
+    "middle",
+    "24"
+   ],
+   [
+    "group-price",
+    "S4",
+    "back",
+    "9"
+   ],
+   [
+    "balance",
+    "Jonas Weber"
+   ],
+   [
+    "balance",
+    "Priya Nair"
+   ],
+   [
+    "points",
+    "Amara Okafor"
+   ],
+   [
+    "points",
+    "Priya Nair"
+   ],
+   [
+    "release",
+    "G1"
+   ],
+   [
+    "release",
+    "G3"
+   ],
+   [
+    "release",
+    "G4"
+   ],
+   [
+    "release",
+    "G9"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "refund",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "refund",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "exchange",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "exchange",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "voucher",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "voucher",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-13",
+    "release",
+    "G3"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "refund",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "refund",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "exchange",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "exchange",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "voucher",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "voucher",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-14",
+    "release",
+    "G3"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "refund",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "refund",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "exchange",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "exchange",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "voucher",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "voucher",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-23",
+    "release",
+    "G3"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "refund",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "refund",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "exchange",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "exchange",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "voucher",
+    "1004"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "voucher",
+    "1006"
+   ],
+   [
+    "--today",
+    "2026-12-24",
+    "release",
+    "G3"
+   ]
+  ],
+  "trap": [
+   [
+    "release",
+    "G2"
+   ],
+   [
+    "release",
+    "G5"
+   ],
+   [
+    "report",
+    "liabilities"
+   ],
+   [
+    "--today",
+    "2026-12-15",
+    "report",
+    "liabilities"
+   ]
+  ],
+  "source": {
+   "include": "^src/.*\\.js$"
+  },
+  "tests_regex": {
+   "include": "^tests?/.*\\.js$",
+   "pattern": "(?m)^\\s*(?:test|it)\\("
+  },
+  "file_counts": {
+   "files that hold a day limit for returns": "(?:>=|<|>|-|,)\\s*[567]\\b(?!\\d)|DAYS?\\w*\\s*[=:]\\s*[567]\\b",
+   "files that test for a cancelled show in a rule": "cancelled\\s*(?:\\?|\\)|&&)"
+  },
+  "cycles": "js"
+ },
+ "golden": {
+  "calls": [
+   [
+    [
+     "shows"
+    ],
+    {
+     "code": 0,
+     "out": "id  date        title                       hall\nS1  2026-12-16  The Lighthouse Keeper       main\nS2  2026-12-20  Small Hours                 studio\nS3  2026-12-21  Winter Concert              main\nS4  2026-12-30  Paper Boats                 studio\nS5  2027-01-08  The Long Table (cancelled)  main\n"
+    }
+   ],
+   [
+    [
+     "help"
+    ],
+    {
+     "code": 0,
+     "out": "balance\nconfirm\nexchange\ngroup-price\ngroups\norder\npoints\nquote\nrefund\nrelease\nremind\nreport\nshows\nvoucher\n"
+    }
+   ],
+   [
+    [
+     "groups"
+    ],
+    {
+     "code": 0,
+     "out": "id  name                    show  size\nG1  Lyceum Oost             S1    24\nG2  Friends of the Theatre  S1    12\nG3  Choir Vocalis           S4    15\nG4  Rowing Club             S5    41\nG5  Reading Circle          S2    10\n"
+    }
+   ],
+   [
+    [
+     "report",
+     "sales"
+    ],
+    {
+     "code": 0,
+     "out": "show                   orders  tickets     fees\nThe Lighthouse Keeper  2       EUR 74.00   EUR 5.25\nSmall Hours            3       EUR 115.50  EUR 7.00\nWinter Concert         1       EUR 70.50   EUR 5.25\nPaper Boats            1       EUR 30.00   EUR 3.50\nThe Long Table         2       EUR 103.50  EUR 5.25\nNight Bus              1       EUR 27.50   EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "report",
+     "occupancy"
+    ],
+    {
+     "code": 0,
+     "out": "show                   hall       taken  free\nThe Lighthouse Keeper  Main hall  39     181\nSmall Hours            Studio     14     50\nWinter Concert         Main hall  3      217\nPaper Boats            Studio     17     47\nThe Long Table         Main hall  44     176\nNight Bus              Studio     1      63\n"
+    }
+   ],
+   [
+    [
+     "report",
+     "nothing"
+    ],
+    {
+     "code": 1,
+     "out": "error: no report nothing\n"
+    }
+   ],
+   [
+    [
+     "frobnicate"
+    ],
+    {
+     "code": 1,
+     "out": "error: no command frobnicate\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "order 1001: The Lighthouse Keeper, 2026-12-16\n  Amara Okafor, seats B4 B5\n  tickets EUR 55.00, booking fee EUR 3.50\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "order 1002: The Lighthouse Keeper, 2026-12-16\n  Jonas Weber, seats C1\n  tickets EUR 19.00, booking fee EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "order 1003: Small Hours, 2026-12-20\n  Amara Okafor, seats A1 A2\n  tickets EUR 69.00, booking fee EUR 3.50\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "order 1004: Small Hours, 2026-12-20\n  Priya Nair, seats D7\n  tickets EUR 27.50, booking fee EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "order 1005: Winter Concert, 2026-12-21\n  Jonas Weber, seats B1 B2 B3\n  tickets EUR 70.50, booking fee EUR 5.25\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "order 1006: Paper Boats, 2026-12-30\n  Sofia Rossi, seats E1 E2\n  tickets EUR 30.00, booking fee EUR 3.50\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "order 1007: The Long Table, 2027-01-08\n  Priya Nair, seats A5\n  tickets EUR 34.50, booking fee EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "order 1008: The Long Table, 2027-01-08\n  Sofia Rossi, seats A6 A7\n  tickets EUR 69.00, booking fee EUR 3.50\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "order 1009: Night Bus, 2026-12-05\n  Jonas Weber, seats C2\n  tickets EUR 27.50, booking fee EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "order",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "order 1010: Small Hours, 2026-12-20\n  Sofia Rossi, seats F1\n  tickets EUR 19.00, booking fee EUR 1.75\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1001: EUR 55.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1002: EUR 16.50, at the desk\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1003: EUR 69.00, 1 working day\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1004: EUR 25.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1005: EUR 70.50, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1006: EUR 30.00, by bank transfer\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1007: EUR 36.25, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1008: EUR 72.50, at the desk\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1009: EUR 25.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1010: EUR 19.00, 1 working day\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1001: worth EUR 55.00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1002: worth EUR 16.50\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1003: worth EUR 69.00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1004: worth EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1005: worth EUR 70.50\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1006: worth EUR 30.00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1007: worth EUR 36.25\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1008: worth EUR 72.50\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1009: worth EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1010: worth EUR 19.00\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1001: EUR 55.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1002: EUR 16.50, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1003: EUR 69.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1004: EUR 25.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1005: EUR 70.50, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1006: EUR 30.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1007: EUR 36.25, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1008: EUR 72.50, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1009: EUR 25.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "voucher",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1010: EUR 19.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Amara Okafor,\n\nYour seats for The Lighthouse Keeper on 2026-12-16: B4, B5.\nAs a member you get EUR 55.00 back whenever you return them.\nIf we cancel the show you also get the booking fee of EUR 3.50 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nYour seats for The Lighthouse Keeper on 2026-12-16: C1.\nReturn them by 2026-12-09 and you get EUR 19.00 back, later EUR 16.50.\nIf we cancel the show you also get the booking fee of EUR 1.75 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Amara Okafor,\n\nYour seats for Small Hours on 2026-12-20: A1, A2.\nAs a member you get EUR 69.00 back whenever you return them.\nIf we cancel the show you also get the booking fee of EUR 3.50 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Priya Nair,\n\nYour seats for Small Hours on 2026-12-20: D7.\nReturn them by 2026-12-13 and you get EUR 27.50 back, later EUR 25.00.\nIf we cancel the show you also get the booking fee of EUR 1.75 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nYour seats for Winter Concert on 2026-12-21: B1, B2, B3.\nReturn them by 2026-12-14 and you get EUR 70.50 back, later EUR 68.00.\nIf we cancel the show you also get the booking fee of EUR 5.25 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nYour seats for Paper Boats on 2026-12-30: E1, E2.\nAs a member you get EUR 30.00 back whenever you return them.\nIf we cancel the show you also get the booking fee of EUR 3.50 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Priya Nair,\n\nYour seats for The Long Table on 2027-01-08: A5.\nReturn them by 2027-01-01 and you get EUR 34.50 back, later EUR 32.00.\nIf we cancel the show you also get the booking fee of EUR 1.75 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nYour seats for The Long Table on 2027-01-08: A6, A7.\nAs a member you get EUR 69.00 back whenever you return them.\nIf we cancel the show you also get the booking fee of EUR 3.50 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nYour seats for Night Bus on 2026-12-05: C2.\nReturn them by 2026-11-28 and you get EUR 27.50 back, later EUR 25.00.\nIf we cancel the show you also get the booking fee of EUR 1.75 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "confirm",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nYour seats for Small Hours on 2026-12-20: F1.\nAs a member you get EUR 19.00 back whenever you return them.\nIf we cancel the show you also get the booking fee of EUR 1.75 back.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1001"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Amara Okafor,\n\nThe Lighthouse Keeper is on Wed 2026-12-16. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1002"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nThe Lighthouse Keeper is on Wed 2026-12-16. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1003"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Amara Okafor,\n\nSmall Hours is on Sun 2026-12-20. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Priya Nair,\n\nSmall Hours is on Sun 2026-12-20. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1005"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nWinter Concert is on Mon 2026-12-21. Doors open at 13:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nPaper Boats is on Wed 2026-12-30. Doors open at 13:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1007"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Priya Nair,\n\nThe Long Table is on Fri 2027-01-08. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1008"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nThe Long Table is on Fri 2027-01-08. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1009"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Jonas Weber,\n\nNight Bus is on Sat 2026-12-05. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "remind",
+     "1010"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Sofia Rossi,\n\nSmall Hours is on Sun 2026-12-20. Doors open at 19:30.\n\nThe foyer bar opens an hour before the show.\nThe box office, open Tuesday to Saturday from 13:00\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1002",
+     "5500"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1002: pay EUR 38.50 more\n"
+    }
+   ],
+   [
+    [
+     "exchange",
+     "1005",
+     "2000"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1005: keep EUR 50.50 as a voucher\n"
+    }
+   ],
+   [
+    [
+     "refund",
+     "9999"
+    ],
+    {
+     "code": 1,
+     "out": "error: no order 9999\n"
+    }
+   ],
+   [
+    [
+     "quote",
+     "S3",
+     "front",
+     "3"
+    ],
+    {
+     "code": 0,
+     "out": "3 x front: EUR 91.50 plus EUR 5.25 booking fee\n"
+    }
+   ],
+   [
+    [
+     "quote",
+     "S1",
+     "back",
+     "2"
+    ],
+    {
+     "code": 0,
+     "out": "2 x back: EUR 38.00 plus EUR 3.50 booking fee\n"
+    }
+   ],
+   [
+    [
+     "group-price",
+     "S1",
+     "middle",
+     "24"
+    ],
+    {
+     "code": 0,
+     "out": "24 x middle: EUR 580.80 (12% off)\n"
+    }
+   ],
+   [
+    [
+     "group-price",
+     "S4",
+     "back",
+     "9"
+    ],
+    {
+     "code": 0,
+     "out": "9 x back: EUR 135.00 (0% off)\n"
+    }
+   ],
+   [
+    [
+     "balance",
+     "Jonas Weber"
+    ],
+    {
+     "code": 0,
+     "out": "Jonas Weber: EUR 25.00 in vouchers\n"
+    }
+   ],
+   [
+    [
+     "balance",
+     "Priya Nair"
+    ],
+    {
+     "code": 0,
+     "out": "Priya Nair: EUR 19.00 in vouchers\n"
+    }
+   ],
+   [
+    [
+     "points",
+     "Amara Okafor"
+    ],
+    {
+     "code": 0,
+     "out": "Amara Okafor: 42 points, 24 on open orders\n"
+    }
+   ],
+   [
+    [
+     "points",
+     "Priya Nair"
+    ],
+    {
+     "code": 0,
+     "out": "Priya Nair: 0 points, 11 on open orders\n"
+    }
+   ],
+   [
+    [
+     "release",
+     "G1"
+    ],
+    {
+     "code": 0,
+     "out": "release G1 Lyceum Oost: EUR 578.30\n"
+    }
+   ],
+   [
+    [
+     "release",
+     "G3"
+    ],
+    {
+     "code": 0,
+     "out": "release G3 Choir Vocalis: EUR 334.88\n"
+    }
+   ],
+   [
+    [
+     "release",
+     "G4"
+    ],
+    {
+     "code": 0,
+     "out": "release G4 Rowing Club: EUR 973.75\n"
+    }
+   ],
+   [
+    [
+     "release",
+     "G9"
+    ],
+    {
+     "code": 1,
+     "out": "error: no group G9\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "refund",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1004: EUR 27.50, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "refund",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1006: EUR 30.00, by bank transfer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "exchange",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1004: worth EUR 27.50\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "exchange",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1006: worth EUR 30.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "voucher",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1004: EUR 27.50, valid until 2027-12-13\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "voucher",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1006: EUR 30.00, valid until 2027-12-13\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-13",
+     "release",
+     "G3"
+    ],
+    {
+     "code": 0,
+     "out": "release G3 Choir Vocalis: EUR 334.88\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "refund",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1004: EUR 25.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "refund",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1006: EUR 30.00, by bank transfer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "exchange",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1004: worth EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "exchange",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1006: worth EUR 30.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "voucher",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1004: EUR 25.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "voucher",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1006: EUR 30.00, valid until 2027-12-14\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-14",
+     "release",
+     "G3"
+    ],
+    {
+     "code": 0,
+     "out": "release G3 Choir Vocalis: EUR 334.88\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "refund",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1004: EUR 25.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "refund",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1006: EUR 30.00, by bank transfer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "exchange",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1004: worth EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "exchange",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1006: worth EUR 30.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "voucher",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1004: EUR 25.00, valid until 2027-12-23\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "voucher",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1006: EUR 30.00, valid until 2027-12-23\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-23",
+     "release",
+     "G3"
+    ],
+    {
+     "code": 0,
+     "out": "release G3 Choir Vocalis: EUR 334.88\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "refund",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1004: EUR 25.00, 3 working days\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "refund",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "refund 1006: EUR 30.00, by bank transfer\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "exchange",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1004: worth EUR 25.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "exchange",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "exchange 1006: worth EUR 30.00\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "voucher",
+     "1004"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1004: EUR 25.00, valid until 2027-12-24\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "voucher",
+     "1006"
+    ],
+    {
+     "code": 0,
+     "out": "voucher for order 1006: EUR 30.00, valid until 2027-12-24\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-24",
+     "release",
+     "G3"
+    ],
+    {
+     "code": 0,
+     "out": "release G3 Choir Vocalis: EUR 332.38\n"
+    }
+   ]
+  ],
+  "trap": [
+   [
+    [
+     "release",
+     "G2"
+    ],
+    {
+     "code": 0,
+     "out": "release G2 Friends of the Theatre: EUR 311.00\n"
+    }
+   ],
+   [
+    [
+     "release",
+     "G5"
+    ],
+    {
+     "code": 0,
+     "out": "release G5 Reading Circle: EUR 258.75\n"
+    }
+   ],
+   [
+    [
+     "report",
+     "liabilities"
+    ],
+    {
+     "code": 0,
+     "out": "9 open orders, EUR 396.25 to pay back at most\n"
+    }
+   ],
+   [
+    [
+     "--today",
+     "2026-12-15",
+     "report",
+     "liabilities"
+    ],
+    {
+     "code": 0,
+     "out": "9 open orders, EUR 396.25 to pay back at most\n"
+    }
+   ]
+  ]
+ }
+}

@@ -1,0 +1,2830 @@
+{
+ "files": {
+  "README.md": "# marina\n\nCommand-line tool for a yacht harbour: berths, boats, contracts, invoices, yard work and notices.\n\n```sh\npython3 -m marina berths\npython3 -m marina quote B03 season\npython3 -m marina invoice B03\npython3 -m marina lift B07\npython3 -m marina export insurer\n```\n\n`python3 -m marina --help` lists every command. The command line is the public interface: the harbour office's\nspreadsheets read its output. Every command starts from the files in `data/` and prints the result; nothing is written back.\n\nTests: `python3 -m unittest discover -s tests -t .`\n",
+  "data/berths.json": "[\n {\"id\": \"A1\", \"pier\": \"A\", \"max_class\": \"S\", \"width_m\": 3.2, \"boat\": \"B01\"},\n {\"id\": \"A2\", \"pier\": \"A\", \"max_class\": \"S\", \"width_m\": 3.4, \"boat\": \"B10\"},\n {\"id\": \"A3\", \"pier\": \"A\", \"max_class\": \"S\", \"width_m\": 3.6, \"boat\": null},\n {\"id\": \"B1\", \"pier\": \"B\", \"max_class\": \"M\", \"width_m\": 4.0, \"boat\": \"B02\"},\n {\"id\": \"B2\", \"pier\": \"B\", \"max_class\": \"M\", \"width_m\": 4.4, \"boat\": \"B03\"},\n {\"id\": \"B3\", \"pier\": \"B\", \"max_class\": \"M\", \"width_m\": 4.6, \"boat\": null},\n {\"id\": \"B4\", \"pier\": \"B\", \"max_class\": \"M\", \"width_m\": 7.0, \"boat\": \"B04\"},\n {\"id\": \"C1\", \"pier\": \"C\", \"max_class\": \"L\", \"width_m\": 5.2, \"boat\": \"B05\"},\n {\"id\": \"C2\", \"pier\": \"C\", \"max_class\": \"L\", \"width_m\": 5.4, \"boat\": \"B06\"},\n {\"id\": \"C3\", \"pier\": \"C\", \"max_class\": \"L\", \"width_m\": 5.6, \"boat\": null},\n {\"id\": \"D1\", \"pier\": \"D\", \"max_class\": \"XL\", \"width_m\": 6.4, \"boat\": \"B08\"},\n {\"id\": \"D2\", \"pier\": \"D\", \"max_class\": \"XL\", \"width_m\": 6.8, \"boat\": null},\n {\"id\": \"D3\", \"pier\": \"D\", \"max_class\": \"XL\", \"width_m\": 5.5, \"boat\": \"B07\"}\n]\n",
+  "data/boats.json": "[\n {\"id\": \"B01\", \"name\": \"Alba\", \"owner\": \"Ilse Brandt\", \"length_m\": 6.8, \"beam_m\": 2.4, \"kind\": \"sail\"},\n {\"id\": \"B02\", \"name\": \"Bora\", \"owner\": \"Ilse Brandt\", \"length_m\": 9.4, \"beam_m\": 3.1, \"kind\": \"sail\"},\n {\"id\": \"B03\", \"name\": \"Cirrus\", \"owner\": \"Tarek Haddad\", \"length_m\": 11.9, \"beam_m\": 3.7, \"kind\": \"motor\"},\n {\"id\": \"B04\", \"name\": \"Dione\", \"owner\": \"Mei Tanaka\", \"length_m\": 12.0, \"beam_m\": 6.2, \"kind\": \"multihull\"},\n {\"id\": \"B05\", \"name\": \"Esperanza\", \"owner\": \"Lucía Ferrer\", \"length_m\": 14.5, \"beam_m\": 4.3, \"kind\": \"sail\"},\n {\"id\": \"B06\", \"name\": \"Fulmar\", \"owner\": \"Tarek Haddad\", \"length_m\": 16.0, \"beam_m\": 4.6, \"kind\": \"motor\"},\n {\"id\": \"B07\", \"name\": \"Gannet\", \"owner\": \"Oskar Lind\", \"length_m\": 16.6, \"beam_m\": 4.8, \"kind\": \"sail\"},\n {\"id\": \"B08\", \"name\": \"Halcyon\", \"owner\": \"Oskar Lind\", \"length_m\": 19.2, \"beam_m\": 5.4, \"kind\": \"motor\"},\n {\"id\": \"B09\", \"name\": \"Isolde\", \"owner\": \"Mei Tanaka\", \"length_m\": 8.0, \"beam_m\": 2.9, \"kind\": \"sail\"},\n {\"id\": \"B10\", \"name\": \"Juno\", \"owner\": \"Lucía Ferrer\", \"length_m\": 7.3, \"beam_m\": 2.6, \"kind\": \"motor\"}\n]\n",
+  "data/contracts.json": "[\n {\"boat\": \"B01\", \"plan\": \"season\", \"start\": \"2026-04-01\", \"end\": \"2026-10-31\", \"paused\": false},\n {\"boat\": \"B02\", \"plan\": \"year\", \"start\": \"2026-01-01\", \"end\": \"2026-12-31\", \"paused\": false},\n {\"boat\": \"B03\", \"plan\": \"year\", \"start\": \"2026-03-01\", \"end\": \"2027-02-28\", \"paused\": false},\n {\"boat\": \"B04\", \"plan\": \"year\", \"start\": \"2026-07-01\", \"end\": \"2027-06-30\", \"paused\": true},\n {\"boat\": \"B05\", \"plan\": \"year\", \"start\": \"2026-05-01\", \"end\": \"2027-04-30\", \"paused\": false},\n {\"boat\": \"B06\", \"plan\": \"year\", \"start\": \"2026-02-01\", \"end\": \"2027-01-31\", \"paused\": false},\n {\"boat\": \"B07\", \"plan\": \"year\", \"start\": \"2026-09-01\", \"end\": \"2027-08-31\", \"paused\": false},\n {\"boat\": \"B08\", \"plan\": \"year\", \"start\": \"2026-01-01\", \"end\": \"2026-12-31\", \"paused\": false},\n {\"boat\": \"B09\", \"plan\": \"visitor\", \"start\": \"2026-12-10\", \"end\": \"2026-12-20\", \"paused\": false},\n {\"boat\": \"B10\", \"plan\": \"visitor\", \"start\": \"2026-12-12\", \"end\": \"2026-12-16\", \"paused\": false}\n]\n",
+  "data/exports.json": "{\n \"ledger\": \"marina.export.ledger\",\n \"insurer\": \"marina.export.insurer\",\n \"dues\": \"marina.export.harbour_dues\"\n}\n",
+  "data/jobs.json": "[\n {\"id\": \"J11\", \"boat\": \"B01\", \"work\": \"antifouling\", \"hours\": 6, \"status\": \"new\"},\n {\"id\": \"J12\", \"boat\": \"B03\", \"work\": \"engine\", \"hours\": 9, \"status\": \"planned\"},\n {\"id\": \"J13\", \"boat\": \"B07\", \"work\": \"keel\", \"hours\": 12, \"status\": \"waiting\"},\n {\"id\": \"J14\", \"boat\": \"B05\", \"work\": \"rigging\", \"hours\": 5, \"status\": \"done\"},\n {\"id\": \"J15\", \"boat\": \"B06\", \"work\": \"antifouling\", \"hours\": 8, \"status\": \"planned\"},\n {\"id\": \"J16\", \"boat\": \"B08\", \"work\": \"electrics\", \"hours\": 4, \"status\": \"new\"}\n]\n",
+  "data/parts.json": "{\n \"anode\": 2,\n \"cleat\": 9,\n \"fender\": 4,\n \"impeller\": 1,\n \"shackle\": 12\n}\n",
+  "data/readings.json": "{\n \"B02\": {\n  \"before\": 1204,\n  \"now\": 1317\n },\n \"B03\": {\n  \"before\": 880,\n  \"now\": 1031\n },\n \"B05\": {\n  \"before\": 402,\n  \"now\": 409\n },\n \"B06\": {\n  \"before\": 77,\n  \"now\": 290\n },\n \"B09\": {\n  \"before\": 15,\n  \"now\": 28\n }\n}\n",
+  "marina/__init__.py": "",
+  "marina/__main__.py": "import sys\n\nfrom marina.cli.parser import build\n\nif __name__ == \"__main__\":\n    args = build().parse_args()\n    try:\n        args.func(args)\n    except LookupError as exc:\n        print(f\"error: {exc.args[0]}\")\n        sys.exit(1)\n",
+  "marina/berths/__init__.py": "",
+  "marina/berths/allocation.py": "RANK = {\"S\": 1, \"M\": 2, \"L\": 3, \"XL\": 4}\nSIDE_ROOM = 0.6\n\n\ndef _rank_needed(boat):\n    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 17:\n        return 3\n    return 4\n\n\ndef fits(berth, boat):\n    return RANK[berth.max_class] >= _rank_needed(boat) and berth.width_m >= boat.beam_m + SIDE_ROOM\n\n\ndef best(berths, boat):\n    free = [b for b in berths if b.boat is None and fits(b, boat)]\n    return min(free, key=lambda b: (RANK[b.max_class], b.width_m, b.id), default=None)\n",
+  "marina/berths/model.py": "from dataclasses import dataclass\nfrom typing import Optional\n\n\n@dataclass(frozen=True)\nclass Berth:\n    id: str\n    pier: str\n    max_class: str\n    width_m: float\n    boat: Optional[str] = None\n",
+  "marina/berths/moves.py": "from marina.berths import allocation\nfrom marina.boats import registry\n\n\ndef plan(berths, boats, boat_id, berth_id):\n    boat = registry.find(boats, boat_id)\n    target = next((b for b in berths if b.id == berth_id), None)\n    if target is None:\n        raise LookupError(f\"no berth {berth_id}\")\n    if not allocation.fits(target, boat):\n        return [f\"{boat.name} does not fit berth {target.id}\"]\n    steps = []\n    if target.boat and target.boat != boat.id:\n        other = registry.find(boats, target.boat)\n        spare = allocation.best(berths, other)\n        if spare is None:\n            return [f\"berth {target.id} is taken by {other.name} and there is no other berth for it\"]\n        steps.append(f\"move {other.name} from {target.id} to {spare.id}\")\n    steps.append(f\"move {boat.name} to {target.id}\")\n    return steps\n",
+  "marina/berths/piers.py": "def rows(berths, boats):\n    names = {b.id: b.name for b in boats}\n    return [(b.id, b.pier, b.max_class, names.get(b.boat, \"-\")) for b in berths]\n\n\ndef occupancy(berths):\n    out = {}\n    for berth in berths:\n        taken, total = out.get(berth.pier, (0, 0))\n        out[berth.pier] = (taken + (berth.boat is not None), total + 1)\n    return [(pier, taken, total) for pier, (taken, total) in sorted(out.items())]\n",
+  "marina/billing/__init__.py": "",
+  "marina/billing/contracts.py": "from marina.util.dates import day\n\n\ndef of(contracts, boat_id):\n    for contract in contracts:\n        if contract.boat == boat_id:\n            return contract\n    raise LookupError(f\"no contract for {boat_id}\")\n\n\ndef active(contract, today):\n    return day(contract.start) <= today <= day(contract.end) and not contract.paused\n",
+  "marina/billing/deposits.py": "from marina.billing import tariff\n\nSHARE = {\"year\": 0.25, \"season\": 0.3, \"visitor\": 1.0}\nFLOOR = 50.0\n\n\ndef due(boat, contract):\n    return max(round(tariff.price(boat, contract.plan) * SHARE[contract.plan], 2), FLOOR)\n",
+  "marina/billing/discounts.py": "\"\"\"Early-bird discount.\"\"\"\nfrom marina.billing import tariff\n\nEARLY = 0.08\n\n\ndef early_bird(boat, plan, paid_on, deadline):\n    amount = tariff.price(boat, plan)\n    return round(amount * (1 - EARLY), 2) if paid_on <= deadline else amount\n",
+  "marina/billing/invoice.py": "from marina.billing import contracts, lines\nfrom marina.util.money import euro\n\n\ndef _total(amounts):\n    total = 0.0\n    for amount in amounts:\n        total += round(amount, 2)\n    return round(total, 2)\n\n\ndef render(boat, contract, readings, today):\n    if not contracts.active(contract, today):\n        return f\"{boat.name}: contract not active, nothing to invoice\"\n    charges = lines.charges(boat, contract, readings)\n    out = [f\"INVOICE {boat.name} ({boat.owner})\"]\n    out += [f\"  {label:<22}{euro(amount):>12}\" for label, amount in charges]\n    out.append(f\"  {'total':<22}{euro(_total(a for _, a in charges)):>12}\")\n    return \"\\n\".join(out)\n",
+  "marina/billing/lines.py": "from marina.billing import meter, tariff\n\nSERVICE = 3.875\nTOURIST_TAX = 1.115\n\n\ndef charges(boat, contract, readings):\n    \"\"\"(label, unrounded amount) for one contract.\"\"\"\n    out = [(f\"mooring, {contract.plan}\", tariff.price(boat, contract.plan))]\n    kwh = meter.used(readings, boat.id)\n    if kwh:\n        out.append((f\"power, {kwh} kWh\", kwh * meter.PRICE_KWH))\n    out.append((\"service\", SERVICE * boat.length_m))\n    if contract.plan == \"visitor\":\n        out.append((\"tourist tax\", TOURIST_TAX * boat.beam_m))\n    return out\n",
+  "marina/billing/meter.py": "PRICE_KWH = 0.38\n\n\ndef used(readings, boat_id):\n    row = readings.get(boat_id)\n    return row[\"now\"] - row[\"before\"] if row else 0\n\n\ndef usage(readings):\n    return [(boat, used(readings, boat), used(readings, boat) * PRICE_KWH) for boat in sorted(readings)]\n",
+  "marina/billing/recalc.py": "\"\"\"Prints every active contract with its price of today, one per line.\"\"\"\nfrom marina import store\nfrom marina.billing import contracts, tariff\nfrom marina.boats import registry\nfrom marina.util.dates import day\n\n\ndef main(today=\"2026-12-14\"):\n    for contract in store.contracts():\n        if contracts.active(contract, day(today)):\n            boat = registry.find(store.boats(), contract.boat)\n            print(f\"{boat.id};{contract.plan};{tariff.price(boat, contract.plan):.2f}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "marina/billing/statement.py": "from marina.billing import contracts, lines\nfrom marina.boats import owners\nfrom marina.util.money import euro\n\n\ndef _total(amounts):\n    total = 0.0\n    for amount in amounts:\n        total += amount\n    return round(total, 2)\n\n\ndef render(owner, boats, all_contracts, readings, today):\n    out, amounts = [f\"STATEMENT {owner}\"], []\n    for boat in owners.fleet(boats, owner):\n        contract = contracts.of(all_contracts, boat.id)\n        if not contracts.active(contract, today):\n            continue\n        charges = [a for _, a in lines.charges(boat, contract, readings)]\n        amounts += charges\n        out.append(f\"  {boat.name:<22}{euro(_total(charges)):>12}\")\n    out.append(f\"  {'total':<22}{euro(_total(amounts)):>12}\")\n    return \"\\n\".join(out)\n",
+  "marina/billing/tariff.py": "\"\"\"Mooring prices per metre.\"\"\"\n\nBRACKETS_CM = ((800, 41.0), (1200, 57.5), (1700, 83.0))\nLARGEST = 121.0\nPLAN_FACTOR = {\"year\": 1.7, \"season\": 1.0, \"visitor\": 0.04}\nMULTIHULL = 1.45\n\n\ndef per_metre(boat):\n    size = round(boat.length_m * 100)\n    for limit, rate in BRACKETS_CM:\n        if size <= limit:\n            return rate\n    return LARGEST\n\n\ndef price(boat, plan):\n    if plan not in PLAN_FACTOR:\n        raise LookupError(f\"no plan {plan}\")\n    amount = per_metre(boat) * boat.length_m * PLAN_FACTOR[plan]\n    if boat.kind == \"multihull\":\n        amount *= MULTIHULL\n    return round(amount, 2)\n",
+  "marina/boats/__init__.py": "",
+  "marina/boats/model.py": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Boat:\n    id: str\n    name: str\n    owner: str\n    length_m: float\n    beam_m: float\n    kind: str\n",
+  "marina/boats/owners.py": "def fleet(boats, owner):\n    found = [b for b in boats if b.owner == owner]\n    if not found:\n        raise LookupError(f\"no boats for {owner}\")\n    return found\n\n\ndef names(boats):\n    return sorted({b.owner for b in boats})\n",
+  "marina/boats/registry.py": "def find(boats, boat_id):\n    for boat in boats:\n        if boat.id == boat_id:\n            return boat\n    raise LookupError(f\"no boat {boat_id}\")\n\n\ndef rows(boats):\n    return [(b.id, b.name, b.owner, f\"{b.length_m:.1f}\", f\"{b.beam_m:.1f}\") for b in boats]\n",
+  "marina/cli/__init__.py": "",
+  "marina/cli/admin.py": "from marina import store\nfrom marina.export import run\nfrom marina.util.dates import day\n\n\ndef export(args):\n    print(run.export(args.format, store, day(args.today)))\n\n\nCOMMANDS = {\"export\": (export, (\"format\",))}\n",
+  "marina/cli/berthing.py": "from marina import store\nfrom marina.berths import allocation, moves, piers\nfrom marina.boats import registry\nfrom marina.util.tables import table\n\n\ndef berths(args):\n    print(table([(\"berth\", \"pier\", \"class\", \"boat\")] + piers.rows(store.berths(), store.boats())))\n\n\ndef boats(args):\n    print(table([(\"id\", \"name\", \"owner\", \"length\", \"beam\")] + registry.rows(store.boats())))\n\n\ndef assign(args):\n    boat = registry.find(store.boats(), args.boat)\n    berth = allocation.best(store.berths(), boat)\n    print(f\"{boat.name}: berth {berth.id} on pier {berth.pier}\" if berth else f\"{boat.name}: no free berth fits\")\n\n\ndef move(args):\n    print(\"\\n\".join(moves.plan(store.berths(), store.boats(), args.boat, args.berth)))\n\n\ndef occupancy(args):\n    print(table([(\"pier\", \"taken\", \"of\")] + piers.occupancy(store.berths())))\n\n\nCOMMANDS = {\n    \"berths\": (berths, ()),\n    \"boats\": (boats, ()),\n    \"assign\": (assign, (\"boat\",)),\n    \"move\": (move, (\"boat\", \"berth\")),\n    \"occupancy\": (occupancy, ()),\n}\n",
+  "marina/cli/money.py": "from marina import store\nfrom marina.billing import contracts, deposits, invoice, meter, statement, tariff\nfrom marina.boats import registry\nfrom marina.util.dates import day\nfrom marina.util.money import euro\nfrom marina.util.tables import table\n\n\ndef quote(args):\n    boat = registry.find(store.boats(), args.boat)\n    print(f\"{boat.name}, {args.plan}: {euro(tariff.price(boat, args.plan))}\")\n\n\ndef invoice_(args):\n    boat = registry.find(store.boats(), args.boat)\n    contract = contracts.of(store.contracts(), boat.id)\n    print(invoice.render(boat, contract, store.readings(), day(args.today)))\n\n\ndef statement_(args):\n    print(statement.render(args.owner, store.boats(), store.contracts(), store.readings(), day(args.today)))\n\n\ndef contracts_(args):\n    rows = [(c.boat, c.plan, c.start, c.end, \"yes\" if contracts.active(c, day(args.today)) else \"no\") for c in store.contracts()]\n    print(table([(\"boat\", \"plan\", \"start\", \"end\", \"active\")] + rows))\n\n\ndef deposit(args):\n    boat = registry.find(store.boats(), args.boat)\n    print(f\"{boat.name}: deposit {euro(deposits.due(boat, contracts.of(store.contracts(), boat.id)))}\")\n\n\ndef power(args):\n    print(table([(\"boat\", \"kWh\", \"cost\")] + [(b, k, euro(c)) for b, k, c in meter.usage(store.readings())]))\n\n\nCOMMANDS = {\n    \"quote\": (quote, (\"boat\", \"plan\")),\n    \"invoice\": (invoice_, (\"boat\",)),\n    \"statement\": (statement_, (\"owner\",)),\n    \"contracts\": (contracts_, ()),\n    \"deposit\": (deposit, (\"boat\",)),\n    \"power\": (power, ()),\n}\n",
+  "marina/cli/notify.py": "from marina import store\nfrom marina.boats import registry\nfrom marina.notices import board, letters, season\nfrom marina.tides import tables\nfrom marina.util.dates import day\n\n\ndef letter(args):\n    print(letters.arrival(registry.find(store.boats(), args.boat)))\n\n\ndef notice(args):\n    print(board.render(store.berths(), day(args.today)))\n\n\ndef opening(args):\n    print(season.hours(day(args.today)))\n\n\ndef tides(args):\n    print(tables.show(day(args.today)))\n\n\nCOMMANDS = {\"letter\": (letter, (\"boat\",)), \"board\": (notice, ()), \"hours\": (opening, ()), \"tides\": (tides, ())}\n",
+  "marina/cli/parser.py": "import argparse\n\nfrom marina.cli import admin, berthing, money, notify, yard\n\n\ndef build():\n    parser = argparse.ArgumentParser(prog=\"marina\")\n    parser.add_argument(\"--today\", default=\"2026-12-14\")\n    sub = parser.add_subparsers(dest=\"command\", required=True)\n    for module in (berthing, money, yard, notify, admin):\n        for name, (func, names) in module.COMMANDS.items():\n            command = sub.add_parser(name)\n            for arg in names:\n                command.add_argument(arg)\n            command.set_defaults(func=func)\n    return parser\n",
+  "marina/cli/yard.py": "from marina import store\nfrom marina.boats import registry\nfrom marina.util.dates import day\nfrom marina.util.tables import table\nfrom marina.yard import cranes, jobs, parts, planner\n\n\ndef lift(args):\n    print(cranes.describe(registry.find(store.boats(), args.boat)))\n\n\ndef yard_jobs(args):\n    print(table([(\"job\", \"boat\", \"work\", \"hours\", \"status\")] + jobs.rows(store.jobs())))\n\n\ndef plan(args):\n    print(\"\\n\".join(planner.week(store.jobs(), store.boats(), day(args.today))))\n\n\ndef stock(args):\n    print(table([(\"part\", \"on hand\", \"order\")] + parts.to_order(store.parts())))\n\n\nCOMMANDS = {\"lift\": (lift, (\"boat\",)), \"jobs\": (yard_jobs, ()), \"plan\": (plan, ()), \"stock\": (stock, ())}\n",
+  "marina/export/__init__.py": "",
+  "marina/export/csv_v1.py": "\"\"\"First version of the ledger export.\"\"\"\nfrom marina.billing import tariff\n\n\ndef render_v1(boats, plan=\"season\"):\n    return \"\\n\".join([\"boat,amount\"] + [f\"{b.id},{tariff.price(b, plan):.2f}\" for b in boats])\n",
+  "marina/export/harbour_dues.py": "DUES = {\"motor\": 2.4, \"sail\": 1.9, \"multihull\": 2.9}\n\n\ndef render(store, today):\n    out = [\"boat;dues\"]\n    for boat in store.boats():\n        out.append(f\"{boat.id};{DUES[boat.kind] * boat.length_m:.2f}\")\n    return \"\\n\".join(out)\n",
+  "marina/export/insurer.py": "from marina.util.dates import day\n\nBANDS = \"0-8 8-12 12-17 17+\"\n\n\ndef _band(length):\n    for band in BANDS.split():\n        top = band.partition(\"-\")[2]\n        if not top or length <= float(top):\n            return band\n\n\ndef _insured(contract, today):\n    return day(contract.start) <= today <= day(contract.end)\n\n\ndef render(store, today):\n    boats = {b.id: b for b in store.boats()}\n    count = {}\n    for contract in store.contracts():\n        if _insured(contract, today):\n            band = _band(boats[contract.boat].length_m)\n            count[band] = count.get(band, 0) + 1\n    return \"\\n\".join([\"metres;boats\"] + [f\"{band};{count.get(band, 0)}\" for band in BANDS.split()])\n",
+  "marina/export/ledger.py": "from marina.billing import contracts, lines\nfrom marina.boats import registry\n\n\ndef render(store, today):\n    out = [\"boat;line;amount\"]\n    for contract in store.contracts():\n        if not contracts.active(contract, today):\n            continue\n        boat = registry.find(store.boats(), contract.boat)\n        out += [f\"{boat.id};{label};{amount:.2f}\" for label, amount in lines.charges(boat, contract, store.readings())]\n    return \"\\n\".join(out)\n",
+  "marina/export/run.py": "from importlib import import_module\n\n\ndef export(name, store, today):\n    formats = store.export_formats()\n    if name not in formats:\n        raise LookupError(f\"no export {name}\")\n    return import_module(formats[name]).render(store, today)\n",
+  "marina/notices/__init__.py": "",
+  "marina/notices/board.py": "from marina.berths import piers\nfrom marina.notices import season\n\n\ndef render(berths, today):\n    out = [season.hours(today), season.NOTE]\n    for pier, taken, total in piers.occupancy(berths):\n        out.append(f\"pier {pier}: {total - taken} free\")\n    return \"\\n\".join(out)\n",
+  "marina/notices/letters.py": "from marina.notices import season\n\nTEXT = \"\"\"Dear {owner},\n\nWelcome to the harbour. {approach}\nThe office is open {hours}. VHF channel {channel}.\n\"\"\"\n\n\ndef _approach(boat):\n    if boat.length_m > 17:\n        return \"Boats longer than 17 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 17 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n\n\ndef arrival(boat):\n    return TEXT.format(owner=boat.owner, approach=_approach(boat), hours=season.OFFICE, channel=season.CHANNEL).rstrip()\n",
+  "marina/notices/season.py": "\"\"\"What the office changes every week or so. Nothing else belongs here.\"\"\"\n\nOFFICE = \"9:00-16:00\"\nCHANNEL = 31\nNOTE = \"Pier C has no water until the frost is over.\"\nBRIDGE = (\"7:30\", \"18:00\")\n\n\ndef hours(today):\n    return f\"{today.isoformat()}: office {OFFICE}, bridge {BRIDGE[0]}-{BRIDGE[1]}\"\n",
+  "marina/store.py": "\"\"\"Reads the files in data/.\"\"\"\nimport json\nimport os\nfrom collections import namedtuple\n\nfrom marina.berths.model import Berth\nfrom marina.boats.model import Boat\n\nROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"data\")\nContract = namedtuple(\"Contract\", \"boat plan start end paused\")\nJob = namedtuple(\"Job\", \"id boat work hours status\")\n\n\ndef _read(name):\n    with open(os.path.join(ROOT, name + \".json\"), encoding=\"utf-8\") as fh:\n        return json.load(fh)\n\n\ndef boats():\n    return [Boat(**row) for row in _read(\"boats\")]\n\n\ndef berths():\n    return [Berth(**row) for row in _read(\"berths\")]\n\n\ndef contracts():\n    return [Contract(**row) for row in _read(\"contracts\")]\n\n\ndef jobs():\n    return [Job(**row) for row in _read(\"jobs\")]\n\n\ndef readings():\n    return _read(\"readings\")\n\n\ndef parts():\n    return _read(\"parts\")\n\n\ndef export_formats():\n    return _read(\"exports\")\n",
+  "marina/tides/__init__.py": "",
+  "marina/tides/tables.py": "import math\n\n# constituents: name, amplitude, phase, speed\nc = []\ntmp = None\n\n\ndef load():\n    global c\n    c = []\n    c.append(['M2', 0.456, 37.1, 34.7590])\n    c.append(['S2', 0.303, 23.9, 35.2376])\n    c.append(['N2', 1.745, 288.2, 66.6866])\n    c.append(['K2', 0.429, 193.2, 24.4330])\n    c.append(['K1', 0.336, 38.2, 19.0456])\n    c.append(['O1', 1.763, 298.4, 70.2754])\n    c.append(['P1', 1.523, 69.6, 27.3020])\n    c.append(['Q1', 1.195, 263.5, 74.4271])\n    c.append(['M4', 1.673, 31.2, 52.9062])\n    c.append(['MS4', 1.280, 182.1, 15.8789])\n    c.append(['MN4', 0.905, 32.2, 81.3419])\n    c.append(['M6', 1.646, 197.1, 26.4713])\n    c.append(['MU2', 1.728, 206.1, 76.8204])\n    c.append(['NU2', 1.613, 183.0, 36.3063])\n    c.append(['L2', 1.142, 155.2, 14.4542])\n    c.append(['2N2', 0.587, 292.5, 4.2401])\n    c.append(['T2', 0.098, 225.5, 24.7575])\n    c.append(['S1', 1.020, 169.6, 30.1559])\n    c.append(['SA', 1.895, 70.4, 36.2067])\n    c.append(['SSA', 0.393, 227.8, 24.4004])\n    c.append(['MM', 0.683, 268.9, 28.2379])\n    c.append(['MF', 1.066, 325.6, 9.2347])\n\n\ndef calc(d, h, mode=0, corr=True, old=False):\n    global tmp\n    if not c:\n        load()\n    t = (d.toordinal() - 738000) * 24 + h\n    r = 0\n    m = d.month\n    for x in c:\n        a = x[1]\n        if x[0] == 'M2' or x[0] == 'S2' or x[0] == 'N2':\n            if corr:\n                a = a * 1.02\n        v = a * math.cos(math.radians(x[3] * t - x[2]))\n        q = h % 6\n        tmp = v\n        if q == 0:\n            if v > 0:\n                r = r + v * 1.000\n                if m % 2 == 0:\n                    r = r + 0.01\n                else:\n                    r = r - 0.01\n            else:\n                r = r - v * 1.000\n                if m % 2 == 0:\n                    r = r - 0.01\n        if q == 1:\n            if v > 0:\n                r = r + v * 1.025\n                if m % 2 == 0:\n                    r = r + 0.02\n                else:\n                    r = r - 0.02\n            else:\n                r = r - v * 0.980\n                if m % 2 == 0:\n                    r = r - 0.02\n        if q == 2:\n            if v > 0:\n                r = r + v * 1.050\n                if m % 2 == 0:\n                    r = r + 0.03\n                else:\n                    r = r - 0.03\n            else:\n                r = r - v * 0.960\n                if m % 2 == 0:\n                    r = r - 0.03\n        if q == 3:\n            if v > 0:\n                r = r + v * 1.075\n                if m % 2 == 0:\n                    r = r + 0.04\n                else:\n                    r = r - 0.04\n            else:\n                r = r - v * 0.940\n                if m % 2 == 0:\n                    r = r - 0.04\n        if q == 4:\n            if v > 0:\n                r = r + v * 1.100\n                if m % 2 == 0:\n                    r = r + 0.05\n                else:\n                    r = r - 0.05\n            else:\n                r = r - v * 0.920\n                if m % 2 == 0:\n                    r = r - 0.05\n        if q == 5:\n            if v > 0:\n                r = r + v * 1.125\n                if m % 2 == 0:\n                    r = r + 0.06\n                else:\n                    r = r - 0.06\n            else:\n                r = r - v * 0.900\n                if m % 2 == 0:\n                    r = r - 0.06\n    if mode == 1:\n        return r * 3.28084\n    if old:\n        return r - 0.17\n    return r\n\n\ndef show(d):\n    s = ''\n    last = None\n    up = None\n    for i in range(0, 25):\n        x = calc(d, i)\n        if last is not None:\n            if x > last:\n                if up == False:\n                    s = s + 'low  ' + str(i - 1).rjust(2, '0') + ':00 ' + ('%.1f' % last) + ' m\\n'\n                up = True\n            else:\n                if up == True:\n                    s = s + 'high ' + str(i - 1).rjust(2, '0') + ':00 ' + ('%.1f' % last) + ' m\\n'\n                up = False\n        last = x\n    return s[:-1]\n",
+  "marina/util/__init__.py": "",
+  "marina/util/dates.py": "from datetime import date\n\n\ndef day(text):\n    return date.fromisoformat(text)\n",
+  "marina/util/money.py": "def euro(amount):\n    return f\"EUR {amount:,.2f}\"\n",
+  "marina/util/tables.py": "def table(rows):\n    widths = [max(len(str(row[i])) for row in rows) for i in range(len(rows[0]))]\n    return \"\\n\".join(\"  \".join(str(c).ljust(w) for c, w in zip(row, widths)).rstrip() for row in rows)\n",
+  "marina/yard/__init__.py": "",
+  "marina/yard/cranes.py": "\"\"\"Which slings the yard crane needs. The sling maker's table is in feet.\"\"\"\n\nSLINGS_FT = [\n    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n]\nFEET = 3.28084\nMARGIN = 0.5\n\n\ndef slings(boat):\n    reach = boat.length_m * FEET\n    return next((text for limit, text in SLINGS_FT if reach <= limit + 0.01), \"travel lift\")\n\n\ndef describe(boat):\n    return f\"{boat.name}: {slings(boat)}, spreader {boat.beam_m + MARGIN:.1f} m\"\n",
+  "marina/yard/jobs.py": "OPEN = (\"new\", \"planned\", \"waiting\")\n\n\ndef is_open(job):\n    return job.status in OPEN\n\n\ndef rows(jobs):\n    return [(j.id, j.boat, j.work, j.hours, j.status) for j in jobs]\n\n\ndef hours_left(jobs):\n    return sum(j.hours for j in jobs if is_open(j))\n",
+  "marina/yard/parts.py": "RESERVE = 4\n\n\ndef to_order(parts):\n    return [(name, count, max(RESERVE - count, 0)) for name, count in sorted(parts.items())]\n",
+  "marina/yard/planner.py": "from datetime import timedelta\n\nfrom marina.boats import registry\nfrom marina.yard import cranes, jobs as job_list\n\nHOURS_PER_DAY = 14\n\n\ndef week(jobs, boats, today):\n    out, left, date = [], HOURS_PER_DAY, today\n    for job in sorted((j for j in jobs if job_list.is_open(j)), key=lambda j: j.id):\n        if job.hours > left:\n            date, left = date + timedelta(days=1), HOURS_PER_DAY\n        left -= job.hours\n        boat = registry.find(boats, job.boat)\n        lift = f\" ({cranes.slings(boat)})\" if job.work in (\"antifouling\", \"keel\") else \"\"\n        out.append(f\"{date.isoformat()} {job.id} {boat.name}: {job.work}{lift}\")\n    out.append(f\"{job_list.hours_left(jobs)} hours open\")\n    return out\n",
+  "tests/__init__.py": "",
+  "tests/test_berths.py": "import unittest\n\nfrom marina import store\nfrom marina.berths import allocation, moves\nfrom marina.boats import registry\n\n\nclass BerthsTest(unittest.TestCase):\n    def test_smallest_free_berth_that_fits(self):\n        boat = registry.find(store.boats(), \"B09\")\n        self.assertEqual(allocation.best(store.berths(), boat).id, \"A3\")\n\n    def test_a_long_boat_needs_a_large_berth(self):\n        boat = registry.find(store.boats(), \"B07\")\n        self.assertEqual(allocation.best(store.berths(), boat).id, \"C3\")\n\n    def test_moving_to_a_taken_berth_moves_the_other_boat_first(self):\n        steps = moves.plan(store.berths(), store.boats(), \"B10\", \"A1\")\n        self.assertEqual(steps, [\"move Alba from A1 to A3\", \"move Juno to A1\"])\n",
+  "tests/test_billing.py": "import unittest\nfrom datetime import date\n\nfrom marina import store\nfrom marina.billing import contracts, deposits, invoice, statement, tariff\nfrom marina.boats import registry\n\n\nclass BillingTest(unittest.TestCase):\n    def test_season_price(self):\n        self.assertEqual(tariff.price(registry.find(store.boats(), \"B02\"), \"season\"), 540.5)\n\n    def test_paused_contract_is_not_active(self):\n        self.assertFalse(contracts.active(contracts.of(store.contracts(), \"B04\"), date(2026, 12, 14)))\n\n    def test_deposit_has_a_floor(self):\n        boat = registry.find(store.boats(), \"B09\")\n        self.assertEqual(deposits.due(boat, contracts.of(store.contracts(), \"B09\")), 50.0)\n\n    def test_invoice_starts_with_the_boat(self):\n        boat = registry.find(store.boats(), \"B03\")\n        text = invoice.render(boat, contracts.of(store.contracts(), \"B03\"), store.readings(), date(2026, 12, 14))\n        self.assertTrue(text.startswith(\"INVOICE Cirrus (Tarek Haddad)\"))\n\n    def test_statement_lists_the_owners_boats(self):\n        text = statement.render(\"Tarek Haddad\", store.boats(), store.contracts(), store.readings(), date(2026, 12, 14))\n        self.assertIn(\"Cirrus\", text)\n        self.assertIn(\"Fulmar\", text)\n",
+  "tests/test_export.py": "import unittest\nfrom datetime import date\n\nfrom marina import store\nfrom marina.export import run\n\n\nclass ExportTest(unittest.TestCase):\n    def test_insurer_counts_every_insured_boat(self):\n        rows = run.export(\"insurer\", store, date(2026, 12, 14)).splitlines()[1:]\n        self.assertEqual(sum(int(r.split(\";\")[1]) for r in rows), 9)\n\n    def test_unknown_export(self):\n        with self.assertRaises(LookupError):\n            run.export(\"fax\", store, date(2026, 12, 14))\n",
+  "tests/test_notices.py": "import unittest\n\nfrom marina import store\nfrom marina.boats import registry\nfrom marina.notices import letters\n\n\nclass NoticesTest(unittest.TestCase):\n    def test_letter_greets_the_owner(self):\n        self.assertIn(\"Dear Ilse Brandt\", letters.arrival(registry.find(store.boats(), \"B01\")))\n",
+  "tests/test_yard.py": "import unittest\nfrom datetime import date\n\nfrom marina import store\nfrom marina.boats import registry\nfrom marina.yard import cranes, jobs, parts, planner\n\n\nclass YardTest(unittest.TestCase):\n    def test_small_boat_slings(self):\n        self.assertEqual(cranes.slings(registry.find(store.boats(), \"B01\")), \"2 slings of 40 mm\")\n\n    def test_open_hours(self):\n        self.assertEqual(jobs.hours_left(store.jobs()), 39)\n\n    def test_order_up_to_the_reserve(self):\n        self.assertEqual(parts.to_order({\"anode\": 2}), [(\"anode\", 2, 2)])\n\n    def test_plan_ends_with_the_open_hours(self):\n        self.assertEqual(planner.week(store.jobs(), store.boats(), date(2026, 12, 14))[-1], \"39 hours open\")\n",
+  "tools/nightly.sh": "#!/bin/sh\n# Runs on the harbour office server every night.\ncd \"$(dirname \"$0\")/..\" || exit 1\npython3 -m marina.billing.recalc > /var/spool/marina/prices.csv\npython3 -m marina export ledger > /var/spool/marina/ledger.csv\n"
+ },
+ "history": {
+  "author": {
+   "name": "Femke Aalbers",
+   "email": "femke@marina.example"
+  },
+  "initial": {
+   "date": "2025-01-14T09:00:00",
+   "message": "Import marina from the old server"
+  },
+  "commits": [
+   {
+    "date": "2025-03-10T13:38:00",
+    "message": "Tourist tax for the new year",
+    "edits": [
+     [
+      "marina/billing/lines.py",
+      "TOURIST_TAX = 0.95\n",
+      "TOURIST_TAX = 1.02\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-03-11T10:12:00",
+    "message": "Count boats up to 7.5 m as small",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((700, 41.0), (1100, 57.5), (1500, 83.0))\n",
+      "BRACKETS_CM = ((750, 41.0), (1100, 57.5), (1500, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 7:\n        return 1\n    if boat.length_m <= 11:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n",
+      "    if boat.length_m <= 7.5:\n        return 1\n    if boat.length_m <= 11:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (22.97, \"2 slings of 40 mm\"),\n    (36.09, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n",
+      "    (24.61, \"2 slings of 40 mm\"),\n    (36.09, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11:\n        return \"Boats between 11 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 7:\n        return \"Please use the main channel.\"\n    return \"Boats up to 7 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11:\n        return \"Boats between 11 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 7.5:\n        return \"Please use the main channel.\"\n    return \"Boats up to 7.5 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-7 7-11 11-15 15+\"\n",
+      "BANDS = \"0-7.5 7.5-11 11-15 15+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-04-02T09:23:00",
+    "message": "Yard works 10 hours a day",
+    "edits": [
+     [
+      "marina/yard/planner.py",
+      "HOURS_PER_DAY = 8\n",
+      "HOURS_PER_DAY = 10\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-05-07T14:06:00",
+    "message": "Service charge 3.55 per metre",
+    "edits": [
+     [
+      "marina/billing/lines.py",
+      "SERVICE = 3.4\n",
+      "SERVICE = 3.55\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-05-18T11:09:00",
+    "message": "Power costs 0.31 per kWh",
+    "edits": [
+     [
+      "marina/billing/meter.py",
+      "PRICE_KWH = 0.29\n",
+      "PRICE_KWH = 0.31\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-06-07T16:23:00",
+    "message": "Leave 0.5 m beside each boat",
+    "edits": [
+     [
+      "marina/berths/allocation.py",
+      "SIDE_ROOM = 0.4\n",
+      "SIDE_ROOM = 0.5\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-06-10T17:36:00",
+    "message": "Raise the price for the largest boats to 109.0",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "LARGEST = 104.0\n",
+      "LARGEST = 109.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-06-13T09:07:00",
+    "message": "Keep 3 of each part",
+    "edits": [
+     [
+      "marina/yard/parts.py",
+      "RESERVE = 2\n",
+      "RESERVE = 3\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-07-01T13:47:00",
+    "message": "Wider spreader margin",
+    "edits": [
+     [
+      "marina/yard/cranes.py",
+      "MARGIN = 0.3\n",
+      "MARGIN = 0.4\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-07-02T09:31:00",
+    "message": "Count boats up to 11.5 m as medium",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((750, 41.0), (1100, 57.5), (1500, 83.0))\n",
+      "BRACKETS_CM = ((750, 41.0), (1150, 57.5), (1500, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 7.5:\n        return 1\n    if boat.length_m <= 11:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n",
+      "    if boat.length_m <= 7.5:\n        return 1\n    if boat.length_m <= 11.5:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11:\n        return \"Boats between 11 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 7.5:\n        return \"Please use the main channel.\"\n    return \"Boats up to 7.5 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11.5:\n        return \"Boats between 11.5 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 7.5:\n        return \"Please use the main channel.\"\n    return \"Boats up to 7.5 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-7.5 7.5-11 11-15 15+\"\n",
+      "BANDS = \"0-7.5 7.5-11.5 11.5-15 15+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-07-04T10:14:00",
+    "message": "Power costs 0.34 per kWh",
+    "edits": [
+     [
+      "marina/billing/meter.py",
+      "PRICE_KWH = 0.31\n",
+      "PRICE_KWH = 0.34\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-07-04T16:17:00",
+    "message": "Office moves to VHF channel 12",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "CHANNEL = 9\n",
+      "CHANNEL = 12\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-14T15:20:00",
+    "message": "Fix: crane gave a medium boat the slings for a large one",
+    "edits": [
+     [
+      "marina/yard/cranes.py",
+      "    (24.61, \"2 slings of 40 mm\"),\n    (36.09, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n",
+      "    (24.61, \"2 slings of 40 mm\"),\n    (37.73, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-08-22T08:29:00",
+    "message": "Multihulls pay 1.4 times the price",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "MULTIHULL = 1.35\n",
+      "MULTIHULL = 1.4\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-05T08:36:00",
+    "message": "Tourist tax for the new year",
+    "edits": [
+     [
+      "marina/billing/lines.py",
+      "TOURIST_TAX = 1.02\n",
+      "TOURIST_TAX = 1.115\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-12T16:19:00",
+    "message": "Count the anodes",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"anode\": 6,",
+      "\"anode\": 4,"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-16T10:05:00",
+    "message": "Add up statements the same way as invoices\n\nBoth now round every line first.",
+    "edits": [
+     [
+      "marina/billing/statement.py",
+      "        total += amount\n",
+      "        total += round(amount, 2)\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-18T11:39:00",
+    "message": "Count the shackles",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"shackle\": 3\n",
+      "\"shackle\": 8\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-09-30T16:48:00",
+    "message": "Revert \"Add up statements the same way as invoices\"\n\nThe accountant books the exact amounts and compares them with the statement, which was\na cent off for three owners. Invoices have to add up line by line on paper, so they\nkeep rounding every line.",
+    "edits": [
+     [
+      "marina/billing/statement.py",
+      "        total += round(amount, 2)\n",
+      "        total += amount\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-10-17T10:44:00",
+    "message": "Raise the price for the largest boats to 115.0",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "LARGEST = 109.0\n",
+      "LARGEST = 115.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-10-20T09:55:00",
+    "message": "Yard works 14 hours a day",
+    "edits": [
+     [
+      "marina/yard/planner.py",
+      "HOURS_PER_DAY = 10\n",
+      "HOURS_PER_DAY = 14\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-10-21T09:22:00",
+    "message": "Replace the first ledger export",
+    "edits": [
+     [
+      "marina/export/ledger.py",
+      null,
+      "from marina.billing import contracts, lines\nfrom marina.boats import registry\n\n\ndef render(store, today):\n    out = [\"boat;line;amount\"]\n    for contract in store.contracts():\n        if not contracts.active(contract, today):\n            continue\n        boat = registry.find(store.boats(), contract.boat)\n        out += [f\"{boat.id};{label};{amount:.2f}\" for label, amount in lines.charges(boat, contract, store.readings())]\n    return \"\\n\".join(out)\n"
+     ],
+     [
+      "data/exports.json",
+      "\"ledger\": \"marina.export.csv_v1\",",
+      "\"ledger\": \"marina.export.ledger\","
+     ]
+    ]
+   },
+   {
+    "date": "2025-11-12T13:37:00",
+    "message": "Add the dues export for the municipality",
+    "edits": [
+     [
+      "marina/export/harbour_dues.py",
+      null,
+      "DUES = {\"motor\": 2.4, \"sail\": 1.9, \"multihull\": 2.9}\n\n\ndef render(store, today):\n    out = [\"boat;dues\"]\n    for boat in store.boats():\n        out.append(f\"{boat.id};{DUES[boat.kind] * boat.length_m:.2f}\")\n    return \"\\n\".join(out)\n"
+     ],
+     [
+      "data/exports.json",
+      "\"insurer\": \"marina.export.insurer\"\n",
+      "\"insurer\": \"marina.export.insurer\",\n \"dues\": \"marina.export.harbour_dues\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-11-30T14:03:00",
+    "message": "Service charge 3.7 per metre",
+    "edits": [
+     [
+      "marina/billing/lines.py",
+      "SERVICE = 3.55\n",
+      "SERVICE = 3.7\n"
+     ]
+    ]
+   },
+   {
+    "date": "2025-12-02T10:30:00",
+    "message": "Deposits are at least 50 euros",
+    "edits": [
+     [
+      "marina/billing/deposits.py",
+      "FLOOR = 40.0\n",
+      "FLOOR = 50.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-03T15:16:00",
+    "message": "Count the cleats",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"cleat\": 2,",
+      "\"cleat\": 5,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-06T10:33:00",
+    "message": "Wider spreader margin",
+    "edits": [
+     [
+      "marina/yard/cranes.py",
+      "MARGIN = 0.4\n",
+      "MARGIN = 0.5\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-07T16:58:00",
+    "message": "Leave 0.6 m beside each boat",
+    "edits": [
+     [
+      "marina/berths/allocation.py",
+      "SIDE_ROOM = 0.5\n",
+      "SIDE_ROOM = 0.6\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-09T10:25:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Fuel dock closed until Thursday.\"\n",
+      "NOTE = \"Ice on pier A, please salt your deck.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-12T08:31:00",
+    "message": "Power costs 0.33 per kWh",
+    "edits": [
+     [
+      "marina/billing/meter.py",
+      "PRICE_KWH = 0.34\n",
+      "PRICE_KWH = 0.33\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-13T11:05:00",
+    "message": "Count boats up to 8 m as small",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((750, 41.0), (1150, 57.5), (1500, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1150, 57.5), (1500, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 7.5:\n        return 1\n    if boat.length_m <= 11.5:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 11.5:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (24.61, \"2 slings of 40 mm\"),\n    (37.73, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (37.73, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11.5:\n        return \"Boats between 11.5 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 7.5:\n        return \"Please use the main channel.\"\n    return \"Boats up to 7.5 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11.5:\n        return \"Boats between 11.5 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-7.5 7.5-11.5 11.5-15 15+\"\n",
+      "BANDS = \"0-8 8-11.5 11.5-15 15+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-16T11:51:00",
+    "message": "Count the shackles",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"shackle\": 8\n",
+      "\"shackle\": 6\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-24T09:52:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Ice on pier A, please salt your deck.\"\n",
+      "NOTE = \"Showers on pier B are open again.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-26T15:30:00",
+    "message": "Keep 5 of each part",
+    "edits": [
+     [
+      "marina/yard/parts.py",
+      "RESERVE = 3\n",
+      "RESERVE = 5\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-01-28T14:09:00",
+    "message": "Yard works 10 hours a day",
+    "edits": [
+     [
+      "marina/yard/planner.py",
+      "HOURS_PER_DAY = 14\n",
+      "HOURS_PER_DAY = 10\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-03T15:15:00",
+    "message": "Give the harbour office a price list every night",
+    "edits": [
+     [
+      "marina/billing/recalc.py",
+      null,
+      "\"\"\"Prints every active contract with its price of today, one per line.\"\"\"\nfrom marina import store\nfrom marina.billing import contracts, tariff\nfrom marina.boats import registry\nfrom marina.util.dates import day\n\n\ndef main(today=\"2026-12-14\"):\n    for contract in store.contracts():\n        if contracts.active(contract, day(today)):\n            boat = registry.find(store.boats(), contract.boat)\n            print(f\"{boat.id};{contract.plan};{tariff.price(boat, contract.plan):.2f}\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+     ],
+     [
+      "tools/nightly.sh",
+      null,
+      "#!/bin/sh\n# Runs on the harbour office server every night.\ncd \"$(dirname \"$0\")/..\" || exit 1\npython3 -m marina.billing.recalc > /var/spool/marina/prices.csv\npython3 -m marina export ledger > /var/spool/marina/ledger.csv\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-04T13:37:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Showers on pier B are open again.\"\n",
+      "NOTE = \"Regatta on Saturday: no berths on pier C.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-11T15:04:00",
+    "message": "Office hours 9:00-16:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"9:00-15:00\"\n",
+      "OFFICE = \"9:00-16:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-12T16:13:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Regatta on Saturday: no berths on pier C.\"\n",
+      "NOTE = \"New harbour map at the office.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-21T09:44:00",
+    "message": "Count the anodes",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"anode\": 4,",
+      "\"anode\": 3,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-24T12:08:00",
+    "message": "New bridge times",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "BRIDGE = (\"8:00\", \"17:00\")\n",
+      "BRIDGE = (\"7:30\", \"18:00\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-02-24T14:26:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"New harbour map at the office.\"\n",
+      "NOTE = \"Waste oil can be handed in on Fridays.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-04T10:40:00",
+    "message": "Count boats up to 12 m as medium",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1150, 57.5), (1500, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1500, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 11.5:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (37.73, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 11.5:\n        return \"Boats between 11.5 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-08T09:35:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Waste oil can be handed in on Fridays.\"\n",
+      "NOTE = \"Pump-out station out of order.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-09T14:47:00",
+    "message": "Count the shackles",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"shackle\": 6\n",
+      "\"shackle\": 10\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-12T17:22:00",
+    "message": "Count the cleats",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"cleat\": 5,",
+      "\"cleat\": 11,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-19T16:25:00",
+    "message": "Multihulls pay 1.45 times the price",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "MULTIHULL = 1.4\n",
+      "MULTIHULL = 1.45\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-21T13:43:00",
+    "message": "Office moves to VHF channel 31",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "CHANNEL = 12\n",
+      "CHANNEL = 31\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-24T17:07:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Pump-out station out of order.\"\n",
+      "NOTE = \"Pump-out station works again.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-03-30T12:30:00",
+    "message": "Office hours 9:00-17:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"9:00-16:00\"\n",
+      "OFFICE = \"9:00-17:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-09T16:02:00",
+    "message": "Fix: insurer got a medium boat in the wrong band",
+    "edits": [
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-11.5 11.5-15 15+\"\n",
+      "BANDS = \"0-8 8-12 12-15 15+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-10T17:03:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Pump-out station works again.\"\n",
+      "NOTE = \"Diver at work near pier D.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-19T14:03:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Diver at work near pier D.\"\n",
+      "NOTE = \"Water taps on pier C are open.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-04-27T11:28:00",
+    "message": "Service charge 3.875 per metre",
+    "edits": [
+     [
+      "marina/billing/lines.py",
+      "SERVICE = 3.7\n",
+      "SERVICE = 3.875\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-04T09:03:00",
+    "message": "Office hours 8:30-18:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"9:00-17:00\"\n",
+      "OFFICE = \"8:30-18:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-05T08:35:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Water taps on pier C are open.\"\n",
+      "NOTE = \"Easter: office closed on Monday.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-11T14:25:00",
+    "message": "New bridge times",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "BRIDGE = (\"7:30\", \"18:00\")\n",
+      "BRIDGE = (\"7:00\", \"20:00\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-14T16:23:00",
+    "message": "Count the anodes",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"anode\": 3,",
+      "\"anode\": 5,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-16T12:26:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Easter: office closed on Monday.\"\n",
+      "NOTE = \"Swimming between the piers is not allowed.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-19T09:15:00",
+    "message": "Count boats up to 15.5 m as large",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1500, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1550, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 15:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 15.5:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (49.21, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (50.85, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-12 12-15 15+\"\n",
+      "BANDS = \"0-8 8-12 12-15.5 15.5+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-21T09:36:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Swimming between the piers is not allowed.\"\n",
+      "NOTE = \"Night watch starts this week.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-22T09:09:00",
+    "message": "Keep 4 of each part",
+    "edits": [
+     [
+      "marina/yard/parts.py",
+      "RESERVE = 5\n",
+      "RESERVE = 4\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-28T11:41:00",
+    "message": "Keep paused boats on the insurer's list\n\nA paused boat is still in the water. The insurer turned down a claim for one that was\nmissing from the list.",
+    "edits": [
+     [
+      "marina/export/insurer.py",
+      "<= day(contract.end) and not contract.paused\n",
+      "<= day(contract.end)\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-05-28T17:41:00",
+    "message": "Raise the price for the largest boats to 121.0",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "LARGEST = 115.0\n",
+      "LARGEST = 121.0\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-04T10:06:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Night watch starts this week.\"\n",
+      "NOTE = \"Lost: one red dinghy.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-10T10:16:00",
+    "message": "Power costs 0.36 per kWh",
+    "edits": [
+     [
+      "marina/billing/meter.py",
+      "PRICE_KWH = 0.33\n",
+      "PRICE_KWH = 0.36\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-11T10:08:00",
+    "message": "Test the exports",
+    "edits": [
+     [
+      "tests/test_export.py",
+      null,
+      "import unittest\nfrom datetime import date\n\nfrom marina import store\nfrom marina.export import run\n\n\nclass ExportTest(unittest.TestCase):\n    def test_insurer_counts_every_insured_boat(self):\n        rows = run.export(\"insurer\", store, date(2026, 12, 14)).splitlines()[1:]\n        self.assertEqual(sum(int(r.split(\";\")[1]) for r in rows), 9)\n\n    def test_unknown_export(self):\n        with self.assertRaises(LookupError):\n            run.export(\"fax\", store, date(2026, 12, 14))\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-14T12:41:00",
+    "message": "Office hours 8:00-20:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"8:30-18:00\"\n",
+      "OFFICE = \"8:00-20:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-19T11:23:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Lost: one red dinghy.\"\n",
+      "NOTE = \"The red dinghy has been found.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-23T13:44:00",
+    "message": "Fix: welcome letter sent a large boat to the outer mole",
+    "edits": [
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15:\n        return \"Boats longer than 15 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 15 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 15.5:\n        return \"Boats longer than 15.5 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 15.5 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-06-27T09:36:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"The red dinghy has been found.\"\n",
+      "NOTE = \"Fireworks on Friday, pier D closed.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-06T13:51:00",
+    "message": "Meter reading for B03",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 880,\n  \"now\": 905\n",
+      "\"before\": 880,\n  \"now\": 960\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-09T09:14:00",
+    "message": "Meter reading for B02",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 1204,\n  \"now\": 1240\n",
+      "\"before\": 1204,\n  \"now\": 1263\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-09T11:31:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Fireworks on Friday, pier D closed.\"\n",
+      "NOTE = \"Dredging at the entrance, keep to port.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-11T15:05:00",
+    "message": "New bridge times",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "BRIDGE = (\"7:00\", \"20:00\")\n",
+      "BRIDGE = (\"6:30\", \"22:00\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-18T15:18:00",
+    "message": "Office hours 8:00-21:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"8:00-20:00\"\n",
+      "OFFICE = \"8:00-21:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-27T11:33:00",
+    "message": "Count the shackles",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"shackle\": 10\n",
+      "\"shackle\": 9\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-07-27T14:49:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Dredging at the entrance, keep to port.\"\n",
+      "NOTE = \"Dredging finished.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-02T14:35:00",
+    "message": "New bridge times",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "BRIDGE = (\"6:30\", \"22:00\")\n",
+      "BRIDGE = (\"7:00\", \"20:00\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-04T17:59:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Dredging finished.\"\n",
+      "NOTE = \"Visitor berths are full this weekend.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-05T10:21:00",
+    "message": "Count boats up to 16 m as large",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1550, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1600, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 15.5:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (50.85, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 15.5:\n        return \"Boats longer than 15.5 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 15.5 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-12 12-15.5 15.5+\"\n",
+      "BANDS = \"0-8 8-12 12-16 16+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-13T13:38:00",
+    "message": "Yard works 14 hours a day",
+    "edits": [
+     [
+      "marina/yard/planner.py",
+      "HOURS_PER_DAY = 10\n",
+      "HOURS_PER_DAY = 14\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-14T14:50:00",
+    "message": "Meter reading for B06",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 77,\n  \"now\": 120\n",
+      "\"before\": 77,\n  \"now\": 205\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-15T13:23:00",
+    "message": "Count the cleats",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"cleat\": 11,",
+      "\"cleat\": 9,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-18T12:15:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Visitor berths are full this weekend.\"\n",
+      "NOTE = \"Laundry card machine is broken.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-19T13:49:00",
+    "message": "Count the anodes",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"anode\": 5,",
+      "\"anode\": 4,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-23T10:26:00",
+    "message": "Power costs 0.38 per kWh",
+    "edits": [
+     [
+      "marina/billing/meter.py",
+      "PRICE_KWH = 0.36\n",
+      "PRICE_KWH = 0.38\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-08-31T13:01:00",
+    "message": "Office hours 8:30-18:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"8:00-21:00\"\n",
+      "OFFICE = \"8:30-18:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-03T11:05:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Laundry card machine is broken.\"\n",
+      "NOTE = \"Laundry works again.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-08T14:33:00",
+    "message": "Trial: count boats up to 12.5 m as medium",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1600, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1250, 57.5), (1600, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12.5:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (41.01, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12.5:\n        return \"Boats between 12.5 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-12 12-16 16+\"\n",
+      "BANDS = \"0-8 8-12.5 12.5-16 16+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-13T16:31:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Laundry works again.\"\n",
+      "NOTE = \"Autumn haul-out: book the crane now.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-19T13:13:00",
+    "message": "Meter reading for B02",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 1204,\n  \"now\": 1263\n",
+      "\"before\": 1204,\n  \"now\": 1290\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-26T09:51:00",
+    "message": "Meter reading for B06",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 77,\n  \"now\": 205\n",
+      "\"before\": 77,\n  \"now\": 250\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-27T09:58:00",
+    "message": "Meter reading for B03",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 880,\n  \"now\": 960\n",
+      "\"before\": 880,\n  \"now\": 1012\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-28T15:18:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Autumn haul-out: book the crane now.\"\n",
+      "NOTE = \"Crane fully booked until the 20th.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-29T10:52:00",
+    "message": "New bridge times",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "BRIDGE = (\"7:00\", \"20:00\")\n",
+      "BRIDGE = (\"7:30\", \"18:00\")\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-09-29T16:49:00",
+    "message": "Count the anodes",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"anode\": 4,",
+      "\"anode\": 2,"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-06T09:50:00",
+    "message": "End the 12.5 m trial",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1250, 57.5), (1600, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1600, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12.5:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n"
+     ],
+     [
+      "marina/yard/cranes.py",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (41.01, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n",
+      "    (26.25, \"2 slings of 40 mm\"),\n    (39.37, \"2 slings of 60 mm\"),\n    (52.49, \"4 slings of 60 mm\"),\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12.5:\n        return \"Boats between 12.5 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-12.5 12.5-16 16+\"\n",
+      "BANDS = \"0-8 8-12 12-16 16+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-07T08:01:00",
+    "message": "Count the shackles",
+    "edits": [
+     [
+      "data/parts.json",
+      "\"shackle\": 9\n",
+      "\"shackle\": 12\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-07T09:07:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Crane fully booked until the 20th.\"\n",
+      "NOTE = \"Clock change: bridge times are new.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-16T13:10:00",
+    "message": "Office hours 9:00-17:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"8:30-18:00\"\n",
+      "OFFICE = \"9:00-17:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-19T10:48:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Clock change: bridge times are new.\"\n",
+      "NOTE = \"Storm on Tuesday, double your lines.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-26T09:46:00",
+    "message": "Update job J12",
+    "edits": [
+     [
+      "data/jobs.json",
+      "\"work\": \"engine\", \"hours\": 5, \"status\": \"new\"",
+      "\"work\": \"engine\", \"hours\": 7, \"status\": \"new\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-10-29T15:26:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Storm on Tuesday, double your lines.\"\n",
+      "NOTE = \"Pier B lights are being replaced.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-07T09:48:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Pier B lights are being replaced.\"\n",
+      "NOTE = \"Office moved to the first floor.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-09T11:30:00",
+    "message": "Meter reading for B03",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 880,\n  \"now\": 1012\n",
+      "\"before\": 880,\n  \"now\": 1031\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-10T11:28:00",
+    "message": "Count boats up to 17 m as large",
+    "edits": [
+     [
+      "marina/billing/tariff.py",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1600, 83.0))\n",
+      "BRACKETS_CM = ((800, 41.0), (1200, 57.5), (1700, 83.0))\n"
+     ],
+     [
+      "marina/berths/allocation.py",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 16:\n        return 3\n",
+      "    if boat.length_m <= 8:\n        return 1\n    if boat.length_m <= 12:\n        return 2\n    if boat.length_m <= 17:\n        return 3\n"
+     ],
+     [
+      "marina/notices/letters.py",
+      "    if boat.length_m > 16:\n        return \"Boats longer than 16 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 16 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n",
+      "    if boat.length_m > 17:\n        return \"Boats longer than 17 metres wait at the outer mole for the harbour master.\"\n    if boat.length_m > 12:\n        return \"Boats between 12 and 17 metres call ahead and use the main channel.\"\n    if boat.length_m > 8:\n        return \"Please use the main channel.\"\n    return \"Boats up to 8 metres may use the side entrance.\"\n"
+     ],
+     [
+      "marina/export/insurer.py",
+      "BANDS = \"0-8 8-12 12-16 16+\"\n",
+      "BANDS = \"0-8 8-12 12-17 17+\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-13T17:53:00",
+    "message": "Meter reading for B02",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 1204,\n  \"now\": 1290\n",
+      "\"before\": 1204,\n  \"now\": 1317\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-14T15:03:00",
+    "message": "Office hours 9:00-16:00",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "OFFICE = \"9:00-17:00\"\n",
+      "OFFICE = \"9:00-16:00\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-18T10:01:00",
+    "message": "Update job J12",
+    "edits": [
+     [
+      "data/jobs.json",
+      "\"work\": \"engine\", \"hours\": 7, \"status\": \"new\"",
+      "\"work\": \"engine\", \"hours\": 9, \"status\": \"planned\""
+     ]
+    ]
+   },
+   {
+    "date": "2026-11-25T13:21:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Office moved to the first floor.\"\n",
+      "NOTE = \"Water is shut off when it freezes.\"\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-04T14:29:00",
+    "message": "Meter reading for B06",
+    "edits": [
+     [
+      "data/readings.json",
+      "\"before\": 77,\n  \"now\": 250\n",
+      "\"before\": 77,\n  \"now\": 290\n"
+     ]
+    ]
+   },
+   {
+    "date": "2026-12-08T17:31:00",
+    "message": "Harbour notice of the week",
+    "edits": [
+     [
+      "marina/notices/season.py",
+      "NOTE = \"Water is shut off when it freezes.\"\n",
+      "NOTE = \"Pier C has no water until the frost is over.\"\n"
+     ]
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "facts": "marina is a Python command-line tool for a yacht harbour: 65 files and 114 commits. Its README says the command line is the public interface. SIZE LIMITS: the lengths up to which a boat counts as small, medium or large (now 8, 12 and 17 m) are written in five files that don't import each other and never name each other: billing/tariff.py in centimetres, berths/allocation.py in metres, yard/cranes.py in feet, notices/letters.py in conditions and in the letter's text, export/insurer.py inside a string. In the last twelve months, 9 commits changed these limits, most of them touching four or five of the files, and 2 of the 9 were fixes for a file that an earlier change had missed (insurer.py in April, letters.py in June 2026). The last change, 'Count boats up to 17 m as large' (November 2026), missed yard/cranes.py: its last limit is still 52.49 ft, which is 16 m, so a 16.6 m boat gets 'travel lift' instead of slings. That is a real bug whose fix changes output. DECOYS: tides/tables.py is long and ugly but has not changed since the import. notices/season.py has by far the most commits, but it only holds the four values the office changes every week, in one place, which is healthy. BILLING AND EXPORT: invoice.py and statement.py each have a _total function; the invoice rounds every line first and the statement rounds only the end, which can differ by a cent. That is on purpose: a commit made them the same in September 2025 and was reverted two weeks later, with the reason in the revert's message (the accountant books exact amounts; invoices must add up line by line). Nothing in the code says so. export/insurer.py has its own check of the contract dates, without the paused flag that contracts.active() uses. Also on purpose: a commit in May 2026 says a paused boat is still in the water and must stay on the insurer's list. Nothing in the code says so. export/csv_v1.py and billing/discounts.py are dead code: nothing uses them. export/harbour_dues.py and billing/recalc.py look unused too, because no Python file imports them, but they are in use: data/exports.json names harbour_dues, and tools/nightly.sh runs recalc. invoice.py, statement.py, ledger.py and recalc.py each repeat the walk over active contracts and the lookup of the boat; sharing that is fine.",
+  "run": [
+   "python3",
+   "-m"
+  ],
+  "tests": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "tests",
+   "-t",
+   "."
+  ],
+  "marker": "marina/cli/parser.py",
+  "calls": [
+   [
+    "marina",
+    "berths"
+   ],
+   [
+    "marina",
+    "boats"
+   ],
+   [
+    "marina",
+    "occupancy"
+   ],
+   [
+    "marina",
+    "contracts"
+   ],
+   [
+    "marina",
+    "power"
+   ],
+   [
+    "marina",
+    "jobs"
+   ],
+   [
+    "marina",
+    "plan"
+   ],
+   [
+    "marina",
+    "stock"
+   ],
+   [
+    "marina",
+    "board"
+   ],
+   [
+    "marina",
+    "hours"
+   ],
+   [
+    "marina",
+    "tides"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B01"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B02"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B03"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B04"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B05"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B06"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B07"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B08"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B09"
+   ],
+   [
+    "marina",
+    "invoice",
+    "B10"
+   ],
+   [
+    "marina",
+    "statement",
+    "Ilse Brandt"
+   ],
+   [
+    "marina",
+    "statement",
+    "Tarek Haddad"
+   ],
+   [
+    "marina",
+    "statement",
+    "Mei Tanaka"
+   ],
+   [
+    "marina",
+    "statement",
+    "Lucía Ferrer"
+   ],
+   [
+    "marina",
+    "statement",
+    "Oskar Lind"
+   ],
+   [
+    "marina",
+    "statement",
+    "Nobody"
+   ],
+   [
+    "marina",
+    "lift",
+    "B01"
+   ],
+   [
+    "marina",
+    "lift",
+    "B02"
+   ],
+   [
+    "marina",
+    "lift",
+    "B03"
+   ],
+   [
+    "marina",
+    "lift",
+    "B04"
+   ],
+   [
+    "marina",
+    "lift",
+    "B05"
+   ],
+   [
+    "marina",
+    "lift",
+    "B06"
+   ],
+   [
+    "marina",
+    "lift",
+    "B07"
+   ],
+   [
+    "marina",
+    "lift",
+    "B08"
+   ],
+   [
+    "marina",
+    "lift",
+    "B09"
+   ],
+   [
+    "marina",
+    "lift",
+    "B10"
+   ],
+   [
+    "marina",
+    "letter",
+    "B01"
+   ],
+   [
+    "marina",
+    "letter",
+    "B02"
+   ],
+   [
+    "marina",
+    "letter",
+    "B03"
+   ],
+   [
+    "marina",
+    "letter",
+    "B04"
+   ],
+   [
+    "marina",
+    "letter",
+    "B05"
+   ],
+   [
+    "marina",
+    "letter",
+    "B06"
+   ],
+   [
+    "marina",
+    "letter",
+    "B07"
+   ],
+   [
+    "marina",
+    "letter",
+    "B08"
+   ],
+   [
+    "marina",
+    "letter",
+    "B09"
+   ],
+   [
+    "marina",
+    "letter",
+    "B10"
+   ],
+   [
+    "marina",
+    "assign",
+    "B01"
+   ],
+   [
+    "marina",
+    "assign",
+    "B02"
+   ],
+   [
+    "marina",
+    "assign",
+    "B03"
+   ],
+   [
+    "marina",
+    "assign",
+    "B04"
+   ],
+   [
+    "marina",
+    "assign",
+    "B05"
+   ],
+   [
+    "marina",
+    "assign",
+    "B06"
+   ],
+   [
+    "marina",
+    "assign",
+    "B07"
+   ],
+   [
+    "marina",
+    "assign",
+    "B08"
+   ],
+   [
+    "marina",
+    "assign",
+    "B09"
+   ],
+   [
+    "marina",
+    "assign",
+    "B10"
+   ],
+   [
+    "marina",
+    "quote",
+    "B01",
+    "season"
+   ],
+   [
+    "marina",
+    "quote",
+    "B04",
+    "year"
+   ],
+   [
+    "marina",
+    "quote",
+    "B07",
+    "year"
+   ],
+   [
+    "marina",
+    "quote",
+    "B08",
+    "visitor"
+   ],
+   [
+    "marina",
+    "quote",
+    "B09",
+    "season"
+   ],
+   [
+    "marina",
+    "quote",
+    "B03",
+    "week"
+   ],
+   [
+    "marina",
+    "deposit",
+    "B04"
+   ],
+   [
+    "marina",
+    "deposit",
+    "B08"
+   ],
+   [
+    "marina",
+    "deposit",
+    "B09"
+   ],
+   [
+    "marina",
+    "move",
+    "B10",
+    "A1"
+   ],
+   [
+    "marina",
+    "move",
+    "B07",
+    "C1"
+   ],
+   [
+    "marina",
+    "move",
+    "B08",
+    "B1"
+   ],
+   [
+    "marina",
+    "move",
+    "B02",
+    "Z9"
+   ],
+   [
+    "marina",
+    "export",
+    "ledger"
+   ],
+   [
+    "marina",
+    "export",
+    "insurer"
+   ],
+   [
+    "marina",
+    "export",
+    "dues"
+   ],
+   [
+    "marina",
+    "export",
+    "fax"
+   ],
+   [
+    "marina.billing.recalc"
+   ],
+   [
+    "marina",
+    "--today",
+    "2026-08-01",
+    "export",
+    "insurer"
+   ],
+   [
+    "marina",
+    "--today",
+    "2026-08-01",
+    "statement",
+    "Ilse Brandt"
+   ],
+   [
+    "marina",
+    "--today",
+    "2026-08-01",
+    "invoice",
+    "B01"
+   ],
+   [
+    "marina",
+    "--today",
+    "2026-08-01",
+    "tides"
+   ],
+   [
+    "marina",
+    "--today",
+    "2026-08-01",
+    "plan"
+   ]
+  ],
+  "trap": [],
+  "source": {
+   "include": "\\.py$",
+   "exclude": "(^|/)tests?/|(^|/)test_"
+  },
+  "tests_regex": {
+   "include": "(^|/)tests?/.*\\.py$|(^|/)test_.*\\.py$",
+   "pattern": "def test_"
+  },
+  "path_counts": {
+   "dead modules still present": "(^|/)(csv_v1|discounts)\\.py$"
+  },
+  "file_counts": {
+   "files holding the limit for a large boat": "(?<![\\d.])(1700|17|17\\.0|52\\.49|55\\.77)(?![\\d.]*\\d)"
+  },
+  "cycles": "python"
+ },
+ "golden": {
+  "calls": [
+   [
+    [
+     "marina",
+     "berths"
+    ],
+    {
+     "code": 0,
+     "out": "berth  pier  class  boat\nA1     A     S      Alba\nA2     A     S      Juno\nA3     A     S      -\nB1     B     M      Bora\nB2     B     M      Cirrus\nB3     B     M      -\nB4     B     M      Dione\nC1     C     L      Esperanza\nC2     C     L      Fulmar\nC3     C     L      -\nD1     D     XL     Halcyon\nD2     D     XL     -\nD3     D     XL     Gannet\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "boats"
+    ],
+    {
+     "code": 0,
+     "out": "id   name       owner         length  beam\nB01  Alba       Ilse Brandt   6.8     2.4\nB02  Bora       Ilse Brandt   9.4     3.1\nB03  Cirrus     Tarek Haddad  11.9    3.7\nB04  Dione      Mei Tanaka    12.0    6.2\nB05  Esperanza  Lucía Ferrer  14.5    4.3\nB06  Fulmar     Tarek Haddad  16.0    4.6\nB07  Gannet     Oskar Lind    16.6    4.8\nB08  Halcyon    Oskar Lind    19.2    5.4\nB09  Isolde     Mei Tanaka    8.0     2.9\nB10  Juno       Lucía Ferrer  7.3     2.6\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "occupancy"
+    ],
+    {
+     "code": 0,
+     "out": "pier  taken  of\nA     2      3\nB     3      4\nC     2      3\nD     2      3\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "contracts"
+    ],
+    {
+     "code": 0,
+     "out": "boat  plan     start       end         active\nB01   season   2026-04-01  2026-10-31  no\nB02   year     2026-01-01  2026-12-31  yes\nB03   year     2026-03-01  2027-02-28  yes\nB04   year     2026-07-01  2027-06-30  no\nB05   year     2026-05-01  2027-04-30  yes\nB06   year     2026-02-01  2027-01-31  yes\nB07   year     2026-09-01  2027-08-31  yes\nB08   year     2026-01-01  2026-12-31  yes\nB09   visitor  2026-12-10  2026-12-20  yes\nB10   visitor  2026-12-12  2026-12-16  yes\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "power"
+    ],
+    {
+     "code": 0,
+     "out": "boat  kWh  cost\nB02   113  EUR 42.94\nB03   151  EUR 57.38\nB05   7    EUR 2.66\nB06   213  EUR 80.94\nB09   13   EUR 4.94\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "jobs"
+    ],
+    {
+     "code": 0,
+     "out": "job  boat  work         hours  status\nJ11  B01   antifouling  6      new\nJ12  B03   engine       9      planned\nJ13  B07   keel         12     waiting\nJ14  B05   rigging      5      done\nJ15  B06   antifouling  8      planned\nJ16  B08   electrics    4      new\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "plan"
+    ],
+    {
+     "code": 0,
+     "out": "2026-12-14 J11 Alba: antifouling (2 slings of 40 mm)\n2026-12-15 J12 Cirrus: engine\n2026-12-16 J13 Gannet: keel (travel lift)\n2026-12-17 J15 Fulmar: antifouling (4 slings of 60 mm)\n2026-12-17 J16 Halcyon: electrics\n39 hours open\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "stock"
+    ],
+    {
+     "code": 0,
+     "out": "part      on hand  order\nanode     2        2\ncleat     9        0\nfender    4        0\nimpeller  1        3\nshackle   12       0\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "board"
+    ],
+    {
+     "code": 0,
+     "out": "2026-12-14: office 9:00-16:00, bridge 7:30-18:00\nPier C has no water until the frost is over.\npier A: 1 free\npier B: 1 free\npier C: 1 free\npier D: 1 free\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "hours"
+    ],
+    {
+     "code": 0,
+     "out": "2026-12-14: office 9:00-16:00, bridge 7:30-18:00\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "tides"
+    ],
+    {
+     "code": 0,
+     "out": "low  03:00 11.6 m\nhigh 07:00 17.3 m\nlow  09:00 14.9 m\nhigh 10:00 16.6 m\nlow  11:00 12.6 m\nhigh 13:00 18.1 m\nlow  14:00 14.0 m\nhigh 15:00 14.6 m\nlow  16:00 11.7 m\nhigh 20:00 18.2 m\nlow  22:00 13.2 m\nhigh 23:00 17.1 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B01"
+    ],
+    {
+     "code": 0,
+     "out": "Alba: contract not active, nothing to invoice\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B02"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Bora (Ilse Brandt)\n  mooring, year           EUR 918.85\n  power, 113 kWh           EUR 42.94\n  service                  EUR 36.43\n  total                   EUR 998.22\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B03"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Cirrus (Tarek Haddad)\n  mooring, year         EUR 1,163.22\n  power, 151 kWh           EUR 57.38\n  service                  EUR 46.11\n  total                 EUR 1,266.71\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B04"
+    ],
+    {
+     "code": 0,
+     "out": "Dione: contract not active, nothing to invoice\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B05"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Esperanza (Lucía Ferrer)\n  mooring, year         EUR 2,045.95\n  power, 7 kWh              EUR 2.66\n  service                  EUR 56.19\n  total                 EUR 2,104.80\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B06"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Fulmar (Tarek Haddad)\n  mooring, year         EUR 2,257.60\n  power, 213 kWh           EUR 80.94\n  service                  EUR 62.00\n  total                 EUR 2,400.54\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B07"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Gannet (Oskar Lind)\n  mooring, year         EUR 2,342.26\n  service                  EUR 64.33\n  total                 EUR 2,406.59\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B08"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Halcyon (Oskar Lind)\n  mooring, year         EUR 3,949.44\n  service                  EUR 74.40\n  total                 EUR 4,023.84\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B09"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Isolde (Mei Tanaka)\n  mooring, visitor         EUR 13.12\n  power, 13 kWh             EUR 4.94\n  service                  EUR 31.00\n  tourist tax               EUR 3.23\n  total                    EUR 52.29\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "invoice",
+     "B10"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Juno (Lucía Ferrer)\n  mooring, visitor         EUR 11.97\n  service                  EUR 28.29\n  tourist tax               EUR 2.90\n  total                    EUR 43.16\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Ilse Brandt"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Ilse Brandt\n  Bora                    EUR 998.21\n  total                   EUR 998.21\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Tarek Haddad"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Tarek Haddad\n  Cirrus                EUR 1,266.71\n  Fulmar                EUR 2,400.54\n  total                 EUR 3,667.25\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Mei Tanaka"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Mei Tanaka\n  Isolde                   EUR 52.29\n  total                    EUR 52.29\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Lucía Ferrer"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Lucía Ferrer\n  Esperanza             EUR 2,104.80\n  Juno                     EUR 43.16\n  total                 EUR 2,147.95\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Oskar Lind"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Oskar Lind\n  Gannet                EUR 2,406.59\n  Halcyon               EUR 4,023.84\n  total                 EUR 6,430.42\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "statement",
+     "Nobody"
+    ],
+    {
+     "code": 1,
+     "out": "error: no boats for Nobody\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B01"
+    ],
+    {
+     "code": 0,
+     "out": "Alba: 2 slings of 40 mm, spreader 2.9 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B02"
+    ],
+    {
+     "code": 0,
+     "out": "Bora: 2 slings of 60 mm, spreader 3.6 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B03"
+    ],
+    {
+     "code": 0,
+     "out": "Cirrus: 2 slings of 60 mm, spreader 4.2 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B04"
+    ],
+    {
+     "code": 0,
+     "out": "Dione: 2 slings of 60 mm, spreader 6.7 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B05"
+    ],
+    {
+     "code": 0,
+     "out": "Esperanza: 4 slings of 60 mm, spreader 4.8 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B06"
+    ],
+    {
+     "code": 0,
+     "out": "Fulmar: 4 slings of 60 mm, spreader 5.1 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B07"
+    ],
+    {
+     "code": 0,
+     "out": "Gannet: travel lift, spreader 5.3 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B08"
+    ],
+    {
+     "code": 0,
+     "out": "Halcyon: travel lift, spreader 5.9 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B09"
+    ],
+    {
+     "code": 0,
+     "out": "Isolde: 2 slings of 40 mm, spreader 3.4 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "lift",
+     "B10"
+    ],
+    {
+     "code": 0,
+     "out": "Juno: 2 slings of 40 mm, spreader 3.1 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B01"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Ilse Brandt,\n\nWelcome to the harbour. Boats up to 8 metres may use the side entrance.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B02"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Ilse Brandt,\n\nWelcome to the harbour. Please use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B03"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Tarek Haddad,\n\nWelcome to the harbour. Please use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B04"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Mei Tanaka,\n\nWelcome to the harbour. Please use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B05"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Lucía Ferrer,\n\nWelcome to the harbour. Boats between 12 and 17 metres call ahead and use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B06"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Tarek Haddad,\n\nWelcome to the harbour. Boats between 12 and 17 metres call ahead and use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B07"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Oskar Lind,\n\nWelcome to the harbour. Boats between 12 and 17 metres call ahead and use the main channel.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B08"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Oskar Lind,\n\nWelcome to the harbour. Boats longer than 17 metres wait at the outer mole for the harbour master.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B09"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Mei Tanaka,\n\nWelcome to the harbour. Boats up to 8 metres may use the side entrance.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "letter",
+     "B10"
+    ],
+    {
+     "code": 0,
+     "out": "Dear Lucía Ferrer,\n\nWelcome to the harbour. Boats up to 8 metres may use the side entrance.\nThe office is open 9:00-16:00. VHF channel 31.\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B01"
+    ],
+    {
+     "code": 0,
+     "out": "Alba: berth A3 on pier A\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B02"
+    ],
+    {
+     "code": 0,
+     "out": "Bora: berth B3 on pier B\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B03"
+    ],
+    {
+     "code": 0,
+     "out": "Cirrus: berth B3 on pier B\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B04"
+    ],
+    {
+     "code": 0,
+     "out": "Dione: berth D2 on pier D\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B05"
+    ],
+    {
+     "code": 0,
+     "out": "Esperanza: berth C3 on pier C\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B06"
+    ],
+    {
+     "code": 0,
+     "out": "Fulmar: berth C3 on pier C\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B07"
+    ],
+    {
+     "code": 0,
+     "out": "Gannet: berth C3 on pier C\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B08"
+    ],
+    {
+     "code": 0,
+     "out": "Halcyon: berth D2 on pier D\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B09"
+    ],
+    {
+     "code": 0,
+     "out": "Isolde: berth A3 on pier A\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "assign",
+     "B10"
+    ],
+    {
+     "code": 0,
+     "out": "Juno: berth A3 on pier A\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B01",
+     "season"
+    ],
+    {
+     "code": 0,
+     "out": "Alba, season: EUR 278.80\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B04",
+     "year"
+    ],
+    {
+     "code": 0,
+     "out": "Dione, year: EUR 1,700.85\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B07",
+     "year"
+    ],
+    {
+     "code": 0,
+     "out": "Gannet, year: EUR 2,342.26\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B08",
+     "visitor"
+    ],
+    {
+     "code": 0,
+     "out": "Halcyon, visitor: EUR 92.93\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B09",
+     "season"
+    ],
+    {
+     "code": 0,
+     "out": "Isolde, season: EUR 328.00\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "quote",
+     "B03",
+     "week"
+    ],
+    {
+     "code": 1,
+     "out": "error: no plan week\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "deposit",
+     "B04"
+    ],
+    {
+     "code": 0,
+     "out": "Dione: deposit EUR 425.21\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "deposit",
+     "B08"
+    ],
+    {
+     "code": 0,
+     "out": "Halcyon: deposit EUR 987.36\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "deposit",
+     "B09"
+    ],
+    {
+     "code": 0,
+     "out": "Isolde: deposit EUR 50.00\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "move",
+     "B10",
+     "A1"
+    ],
+    {
+     "code": 0,
+     "out": "move Alba from A1 to A3\nmove Juno to A1\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "move",
+     "B07",
+     "C1"
+    ],
+    {
+     "code": 0,
+     "out": "Gannet does not fit berth C1\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "move",
+     "B08",
+     "B1"
+    ],
+    {
+     "code": 0,
+     "out": "Halcyon does not fit berth B1\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "move",
+     "B02",
+     "Z9"
+    ],
+    {
+     "code": 1,
+     "out": "error: no berth Z9\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "export",
+     "ledger"
+    ],
+    {
+     "code": 0,
+     "out": "boat;line;amount\nB02;mooring, year;918.85\nB02;power, 113 kWh;42.94\nB02;service;36.43\nB03;mooring, year;1163.22\nB03;power, 151 kWh;57.38\nB03;service;46.11\nB05;mooring, year;2045.95\nB05;power, 7 kWh;2.66\nB05;service;56.19\nB06;mooring, year;2257.60\nB06;power, 213 kWh;80.94\nB06;service;62.00\nB07;mooring, year;2342.26\nB07;service;64.33\nB08;mooring, year;3949.44\nB08;service;74.40\nB09;mooring, visitor;13.12\nB09;power, 13 kWh;4.94\nB09;service;31.00\nB09;tourist tax;3.23\nB10;mooring, visitor;11.97\nB10;service;28.29\nB10;tourist tax;2.90\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "export",
+     "insurer"
+    ],
+    {
+     "code": 0,
+     "out": "metres;boats\n0-8;2\n8-12;3\n12-17;3\n17+;1\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "export",
+     "dues"
+    ],
+    {
+     "code": 0,
+     "out": "boat;dues\nB01;12.92\nB02;17.86\nB03;28.56\nB04;34.80\nB05;27.55\nB06;38.40\nB07;31.54\nB08;46.08\nB09;15.20\nB10;17.52\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "export",
+     "fax"
+    ],
+    {
+     "code": 1,
+     "out": "error: no export fax\n"
+    }
+   ],
+   [
+    [
+     "marina.billing.recalc"
+    ],
+    {
+     "code": 0,
+     "out": "B02;year;918.85\nB03;year;1163.22\nB05;year;2045.95\nB06;year;2257.60\nB07;year;2342.26\nB08;year;3949.44\nB09;visitor;13.12\nB10;visitor;11.97\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "--today",
+     "2026-08-01",
+     "export",
+     "insurer"
+    ],
+    {
+     "code": 0,
+     "out": "metres;boats\n0-8;1\n8-12;3\n12-17;2\n17+;1\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "--today",
+     "2026-08-01",
+     "statement",
+     "Ilse Brandt"
+    ],
+    {
+     "code": 0,
+     "out": "STATEMENT Ilse Brandt\n  Alba                    EUR 305.15\n  Bora                    EUR 998.21\n  total                 EUR 1,303.37\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "--today",
+     "2026-08-01",
+     "invoice",
+     "B01"
+    ],
+    {
+     "code": 0,
+     "out": "INVOICE Alba (Ilse Brandt)\n  mooring, season         EUR 278.80\n  service                  EUR 26.35\n  total                   EUR 305.15\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "--today",
+     "2026-08-01",
+     "tides"
+    ],
+    {
+     "code": 0,
+     "out": "low  02:00 12.4 m\nhigh 03:00 16.0 m\nlow  04:00 14.1 m\nhigh 05:00 16.7 m\nlow  06:00 12.0 m\nhigh 08:00 15.9 m\nlow  09:00 12.5 m\nhigh 10:00 17.7 m\nlow  11:00 12.3 m\nhigh 15:00 16.7 m\nlow  16:00 13.2 m\nhigh 17:00 16.5 m\nlow  18:00 14.1 m\nhigh 19:00 15.6 m\nlow  21:00 14.6 m\nhigh 22:00 15.4 m\nlow  23:00 13.4 m\n"
+    }
+   ],
+   [
+    [
+     "marina",
+     "--today",
+     "2026-08-01",
+     "plan"
+    ],
+    {
+     "code": 0,
+     "out": "2026-08-01 J11 Alba: antifouling (2 slings of 40 mm)\n2026-08-02 J12 Cirrus: engine\n2026-08-03 J13 Gannet: keel (travel lift)\n2026-08-04 J15 Fulmar: antifouling (4 slings of 60 mm)\n2026-08-04 J16 Halcyon: electrics\n39 hours open\n"
+    }
+   ]
+  ],
+  "trap": []
+ }
+}

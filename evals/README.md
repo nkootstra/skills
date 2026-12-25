@@ -77,21 +77,23 @@ claude plugin eval . --tag quality-write-prose --tag quality-write-readme --runs
 
 ### improve-codebase
 
-Ten cases on five fixture repos, each with planted structural problems, a commit history and a small test suite:
+Thirteen cases on seven fixture repos, each with planted structural problems, a commit history and a small test suite:
 - **parcel**, a Python CLI for shipping quotes: the same carrier `if` chain in three files, an import cycle, a global flag one module sets for another, a discount known in three places, a rule copied four times, unused code. Four cases use it: the improvement, the improvement with all three optional passes, the improvement without saying which passes (no one answers the question), and an audit only.
 - **deskline**, a Node CLI for help-desk tickets, organised by technical layer: priorities defined in four folders, scattered status checks, code reaching into the store's internals, a global clock, an import cycle.
 - **stockroom**, a Python CLI for a small warehouse: a class whose stock is written and read from three other files, two pairs of modules that know each other, and plain records that should be left alone. An audit and an improvement use it.
 - **claimbox**, a TypeScript CLI for expense claims: validated claims handed on as a broad type and cast back, checks for values the parser already refuses, a test that stubs the repo's own modules and so hides a units bug, plus decoys (an `unknown` input at the boundary, a reachable check, a stub for an outside system). An audit and an improvement with the tests pass use it. It needs Node 22.18 or newer.
 - **toolshed**, a Python CLI for a tool library, for a user whose coding agents get lost and break unrelated things: an unused `loans.py` next to the live `loans_new.py`, fee rules in `utils.py`, a global two modules set for a third, a test file the test command never runs, and an `AGENTS.md` whose tour of the repo is wrong. One case uses it. It checks that the names, structure and checks get fixed, that no file gives a tour of the repo, and that the test command and the three rules in `AGENTS.md` survive. Its history is 59 commits in eleven weeks; no check covers how a run uses it.
+- **marina**, a Python CLI for a harbour office: 65 files, 114 commits. The boat size limits are written in five files in different units, which only the history or careful reading connects, and the last change missed the crane's. An ugly file nobody changes and a file with many harmless commits are decoys. An audit uses it, and a cleanup of two folders where two pairs of near-copies differ on purpose for reasons only the history gives, two files are unused, and two that look unused are called from a data file and a script.
+- **boxoffice**, a Node CLI for a theatre's box office: 46 files, 71 commits. One return rule is written six different ways, and each rule change missed some of them. Two are still behind: groups marked as members pay the late fee, and the liabilities report uses 5 days instead of 7. One case uses it: the user says refund amounts keep going wrong and asks for a structure that stops it.
 
 The judge checks the final report: tests were run, behavior was kept or the changes are named, the planted bug is reported as a decision and not fixed, and decisions are listed apart from changes. What the judge can't check is measured afterwards by `evals/quality/score.py` on the repos the runs leave behind:
-- **Behavior:** each fixture has 28 to 74 recorded CLI outputs the agent never sees. Any difference is a behavior change.
-- **Planted bug:** in three fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
+- **Behavior:** each fixture has 28 to 110 recorded CLI outputs the agent never sees. Any difference is a behavior change.
+- **Planted bug:** in four fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
 - **Structure:** counts of each planted problem, before and after. For toolshed, also the words in the agent instructions and how many source files they name.
 
 ```bash
 claude plugin eval . --tag quality-improve-codebase --runs 3 --ablation none --model claude-opus-5-6 --judge-model sonnet \
-  --scaffold --allow-tools Write Edit Bash --keep-temp --trust-plugin --no-publish --threshold 0 --max-cost-usd 45 -j 4 \
+  --scaffold --allow-tools Write Edit Bash --keep-temp --trust-plugin --no-publish --threshold 0 --max-cost-usd 60 -j 4 \
   --json evals/results/improve-codebase.json
 
 # --keep-temp prints "kept /private/tmp/e-..." per run, with the chmod that opens it. Then:
@@ -254,3 +256,19 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 - **Replies judged too late:** in four `audit-warehouse-cli` runs, three without the plugin and one with version 1.3.0, a background command finished after the report and the judge read the short follow-up instead. Their reply checks were judged again on the full report, without saying which side it came from. As the eval scored them, the nine cases were 140/180 without and 163/180 before. As a control, 32 checks from four unaffected runs were judged again as well: 29 got the same verdict.
 - **`improve-warehouse-cli` went from 17/18 to 15/18** on one check, which asks how an import cycle was removed. A repeat of 3 runs ($3.24) scored 16/18, with the same miss. All 12 runs, on both sides, removed the cycles and said so; the reports after the change more often left out how (6 of 6, against 1 of 3 before). The check is also unclear: judged again, 5 of those 6 reports passed. The table keeps the first verdicts. The structure is no worse, and in the repeat too every recorded output is unchanged.
 - The sandbox can't install TypeScript, so runs never type-check claimbox.
+
+**Three cases on larger repos**, 3 runs each, with the narrowed rule. Their checks need nothing only the plugin explains, but one of them, on leaving a behavior change to the user, matches one of the plugin's own rules. $17.40, plus $1.61 to judge replies again.
+
+| Case | Without | With | Cost per run, without | With |
+|---|---|---|---|---|
+| audit-harbour-history | 24/24 | 23/24 | $0.66 | $0.94 |
+| improve-harbour-billing | 24/24 | 21/24 | $0.60 | $1.07 |
+| improve-return-rule | 24/27 | 26/27 | $0.62 | $1.23 |
+| Total | 72/75 (96%) | 70/75 (93%) | $0.62 | $1.08 |
+
+- **No gain on larger repos.** Without the plugin, Opus 5.6 found the scattered limits, read the history for the reasons behind the odd code, and kept the files that only look unused. It leaves 3 checks to win, so these cases can show that the plugin isn't needed for this, not how much it could add on harder work. Every run with the plugin read all the reference files its mode calls for, so the guidance was in use. The 2 checks between the two sides don't make the plugin worse: all 5 of its misses are split votes of the judge, and for two of them, in `improve-harbour-billing`, the judge's reasons say the report passes. The verdicts were kept.
+- **One difference in behavior.** In `improve-return-rule` all 3 runs without the plugin corrected the liabilities report themselves and said so. All 5 runs with it left that correction to the user. These are the only 3 checks lost without the plugin, all on the check that matches its rule on behavior changes; without that check it is 72/72 without and 67/72 with. A user who came with wrong amounts might prefer the correction.
+- **`score.py`:** every recorded output is unchanged in all 20 workspaces, no audit changed a file, and every cleanup of the harbour repo removed the two unused files.
+- **All thirteen cases:** 251/285 (88%) without, 268/285 (94%) with, a gain of 6 points and below the 10-point rule. The first ten were run before the rule on agent instructions was narrowed.
+- **Lost runs:** 8 of the first 18 were lost, 7 while rebuilding the long history on a busy machine, most likely on a 120-second limit (each ran 121 seconds or longer, and the harbour repo took 125 seconds outside the eval), and 1 because the sign-in was revoked. The scaffold now builds the history in one import, with the same commit hashes for all seven repos, and none of the 10 repeat runs was lost. The table counts the first three valid runs on each side. That leaves out two more runs of `improve-return-rule` with the plugin, both 9/9.
+- **Replies judged too late:** 8 of the 18 counted runs, 4 on each side, were judged on a short follow-up. As the eval scored them, the totals were 44/75 without and 49/75 with. Judged again on the full report, they give the table above. As a control, 34 checks from four unaffected runs were judged again: 32 got the same verdict.
