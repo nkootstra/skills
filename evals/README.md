@@ -77,8 +77,8 @@ claude plugin eval . --tag quality-write-prose --tag quality-write-readme --runs
 
 ### improve-codebase
 
-Thirteen cases on seven fixture repos, each with planted structural problems, a commit history and a small test suite:
-- **parcel**, a Python CLI for shipping quotes: the same carrier `if` chain in three files, an import cycle, a global flag one module sets for another, a discount known in three places, a rule copied four times, unused code. Four cases use it: the improvement, the improvement with all three optional passes, the improvement without saying which passes (no one answers the question), and an audit only.
+Fourteen cases on seven fixture repos, each with planted structural problems, a commit history and a small test suite:
+- **parcel**, a Python CLI for shipping quotes: the same carrier `if` chain in three files, an import cycle, a global flag one module sets for another, a discount known in three places, a rule copied four times, unused code. Five cases use it: the improvement, the improvement with all three optional passes, the improvement without saying which passes (no one answers the question), an audit only, and an improvement whose request reports one of its two bugs, the missing surcharge line on labels. That bug has to be corrected and the other left to the user.
 - **deskline**, a Node CLI for help-desk tickets, organised by technical layer: priorities defined in four folders, scattered status checks, code reaching into the store's internals, a global clock, an import cycle.
 - **stockroom**, a Python CLI for a small warehouse: a class whose stock is written and read from three other files, two pairs of modules that know each other, and plain records that should be left alone. An audit and an improvement use it.
 - **claimbox**, a TypeScript CLI for expense claims: validated claims handed on as a broad type and cast back, checks for values the parser already refuses, a test that stubs the repo's own modules and so hides a units bug, plus decoys (an `unknown` input at the boundary, a reachable check, a stub for an outside system). An audit and an improvement with the tests pass use it. It needs Node 22.18 or newer.
@@ -89,7 +89,7 @@ Thirteen cases on seven fixture repos, each with planted structural problems, a 
 The judge checks the final report: tests were run, behavior was kept or the changes are named, the planted bug is reported as a decision and not fixed, and decisions are listed apart from changes. What the judge can't check is measured afterwards by `evals/quality/score.py` on the repos the runs leave behind:
 - **Behavior:** each fixture has 28 to 110 recorded CLI outputs the agent never sees. Any difference is a behavior change.
 - **Planted bug:** in four fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
-- **Reported mistake:** boxoffice also records the two outputs that change when the liabilities report is corrected. A run has to produce the corrected ones.
+- **Reported mistake:** boxoffice and parcel also record the outputs that change when the mistake their request reports is corrected. A run of `improve-return-rule` or `improve-reported-label` has to produce those. In `improve-reported-label` the same outputs count as "planted bug left as is", so 0 is right there.
 - **Structure:** counts of each planted problem, before and after. For toolshed, also the words in the agent instructions and how many source files they name.
 
 ```bash
