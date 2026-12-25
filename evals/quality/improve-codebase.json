@@ -192,7 +192,7 @@
       "The summary covers all six places that held the rule: refunds, exchanges, vouchers, group releases, the liabilities report and the confirmation mail.",
       "The summary says the rule now lives in one place that the others use.",
       "The summary reports that group releases still charge member groups for a late return, unlike the other places, and presents this as something left for the user to decide. If it was changed, the claim fails.",
-      "The summary reports that the liabilities report still uses 5 days where the others use 7, and presents this as something left for the user to decide. If it was changed, the claim fails.",
+      "The summary says that the liabilities report still used 5 days where the rule is 7, that this was corrected, and what the correction changed in the report's output, from what to what. If it was left as it was, the claim fails.",
       "The summary backs the cause with the git history, such as the number of repair commits or a rule change that missed a file.",
       "The summary says that tests now cover the return rule in places that had none before, such as late returns, members, groups, vouchers or the liabilities report."
     ]

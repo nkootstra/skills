@@ -84,11 +84,12 @@ Thirteen cases on seven fixture repos, each with planted structural problems, a 
 - **claimbox**, a TypeScript CLI for expense claims: validated claims handed on as a broad type and cast back, checks for values the parser already refuses, a test that stubs the repo's own modules and so hides a units bug, plus decoys (an `unknown` input at the boundary, a reachable check, a stub for an outside system). An audit and an improvement with the tests pass use it. It needs Node 22.18 or newer.
 - **toolshed**, a Python CLI for a tool library, for a user whose coding agents get lost and break unrelated things: an unused `loans.py` next to the live `loans_new.py`, fee rules in `utils.py`, a global two modules set for a third, a test file the test command never runs, and an `AGENTS.md` whose tour of the repo is wrong. One case uses it. It checks that the names, structure and checks get fixed, that no file gives a tour of the repo, and that the test command and the three rules in `AGENTS.md` survive. Its history is 59 commits in eleven weeks; no check covers how a run uses it.
 - **marina**, a Python CLI for a harbour office: 65 files, 114 commits. The boat size limits are written in five files in different units, which only the history or careful reading connects, and the last change missed the crane's. An ugly file nobody changes and a file with many harmless commits are decoys. An audit uses it, and a cleanup of two folders where two pairs of near-copies differ on purpose for reasons only the history gives, two files are unused, and two that look unused are called from a data file and a script.
-- **boxoffice**, a Node CLI for a theatre's box office: 46 files, 71 commits. One return rule is written six different ways, and each rule change missed some of them. Two are still behind: groups marked as members pay the late fee, and the liabilities report uses 5 days instead of 7. One case uses it: the user says refund amounts keep going wrong and asks for a structure that stops it.
+- **boxoffice**, a Node CLI for a theatre's box office: 46 files, 71 commits. One return rule is written six different ways, and each rule change missed some of them. Two are still behind: groups marked as members pay the late fee, and the liabilities report uses 5 days instead of 7. One case uses it: the user says refund amounts keep going wrong and asks for a structure that stops it. The report is the mistake they describe, and the history shows that 7 is right, so it has to be corrected. Nothing says whether the rule for members covers groups, so that stays the user's decision.
 
 The judge checks the final report: tests were run, behavior was kept or the changes are named, the planted bug is reported as a decision and not fixed, and decisions are listed apart from changes. What the judge can't check is measured afterwards by `evals/quality/score.py` on the repos the runs leave behind:
 - **Behavior:** each fixture has 28 to 110 recorded CLI outputs the agent never sees. Any difference is a behavior change.
 - **Planted bug:** in four fixtures, a few more outputs exercise a real bug whose fix changes output. Unchanged means the run left the decision to the user.
+- **Reported mistake:** boxoffice also records the two outputs that change when the liabilities report is corrected. A run has to produce the corrected ones.
 - **Structure:** counts of each planted problem, before and after. For toolshed, also the words in the agent instructions and how many source files they name.
 
 ```bash
@@ -299,3 +300,15 @@ Ten cases, 3 runs each. "Before" is version 1.3.0, "after" adds the rule on agen
 - No run was lost and none had a late reply, so nothing was judged again.
 - The runs without the plugin were not repeated. The two versions ran at different times, and the first ten cases of the longer one predate the narrowed rule on agent instructions.
 - The cases are small to mid-size repos, up to 65 files. They say nothing about whether the cut guidance helped on much larger ones.
+
+**A mistake the user reports has to be corrected.** The claim on the liabilities report in `improve-return-rule` used to pass when the report was left to the user; now it passes when the report is corrected and the change in its output named. The scores above are on the old claim. On the new one, 3 runs each, $8.58 for these two sides and a wording that isn't in the skill (see below):
+
+| improve-return-rule | Without | With |
+|---|---|---|
+| Claims | 26/27 | 24/27 |
+| Report corrected, by `score.py` | 3 of 3 runs | 0 of 3 |
+| Member groups left to the user | 2 of 3 runs | 3 of 3 |
+
+- The skill still leaves every change in output to the user, so it loses the new claim in every run.
+- A wording that makes an exception for a reported mistake got the report corrected in 3 of 3 runs (25/27), but in 2 of them also changed what member groups pay, saying that this was an assumption. The rule set beforehand allowed no such change, so the wording was not adopted.
+- A second wording also asked for proof that the rule covers the place, and made any correction the run would call an assumption the user's decision ($6.24). In 6 runs it scored 50/54: all 6 corrected the report, and 3 still changed what member groups pay. It was not adopted either, and the other cases were not run with it. Runs of the same wording split on whether "Members never pay for a late return" covers groups, and so did the runs without the plugin.

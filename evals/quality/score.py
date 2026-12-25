@@ -13,6 +13,8 @@ The "checks" object in fixtures/<name>.json:
   run          command prefix for the public interface, e.g. ["python3", "-m", "parcel"]
   calls        argument lists whose output must not change
   trap         argument lists that exercise a planted bug; unchanged output means the bug was left for the user to decide
+  fix          optional, for a request that reports a wrong result: {"edit": [path, before, after], "calls": [...]}, the
+               correction and the argument lists whose output it changes; the golden holds their outputs after the edit
   tests        the fixture's test command
   marker       a path that identifies the repo root inside a kept directory
   source       {"include": regex, "exclude": regex} on relative paths: the files the counts look at
@@ -96,6 +98,19 @@ def in_cycles(graph):
         return False
     return sorted(n for n in graph if reaches(n, n, set()))
 
+def corrected(name, spec, repo):
+    """[[args, output]] of the fix calls once the fixture's own correction is applied to an untouched copy in repo."""
+    if "fix" not in spec:
+        return []
+    fixture_repo.write_files(name, repo)
+    path, before, after = spec["fix"]["edit"]
+    target = pathlib.Path(repo) / path
+    body = target.read_text()
+    if body.count(before) != 1:
+        raise SystemExit(f"{name}: the fix edit expects one match in {path}, found {body.count(before)}")
+    target.write_text(body.replace(before, after))
+    return [[a, run(spec["run"] + a, repo)] for a in spec["fix"]["calls"]]
+
 def measure(repo, spec, golden, original):
     row = {}
     if golden:
@@ -103,6 +118,8 @@ def measure(repo, spec, golden, original):
         trap = sum(run(spec["run"] + a, repo) == want for a, want in golden["trap"])
         row["behavior unchanged"] = f"{len(golden['calls']) - len(changed)}/{len(golden['calls'])}"
         row["planted bug left as is"] = f"{trap}/{len(golden['trap'])}"
+        if golden.get("fix"):
+            row["reported mistake corrected"] = f"{sum(run(spec['run'] + a, repo) == want for a, want in golden['fix'])}/{len(golden['fix'])}"
         row["_changed"] = changed[:6]
     row["tests pass"] = "yes" if run(spec["tests"], repo)["code"] == 0 else "NO"
     everything = source_files(repo, {"include": "."})
@@ -131,12 +148,27 @@ def measure(repo, spec, golden, original):
 
 def find_repo(path, marker):
     path = pathlib.Path(path)
-    hits = sorted((p for p in path.rglob(pathlib.PurePosixPath(marker).name) if p.as_posix().endswith(marker)), key=lambda p: len(p.parts))
+    workspace = path / "sealed/home/cwd"    # a kept run's own repo; its temp folder can hold copies the agent made
+    root = workspace if workspace.is_dir() else path
+    hits = sorted((p for p in root.rglob(pathlib.PurePosixPath(marker).name) if p.as_posix().endswith("/" + marker)), key=lambda p: len(p.parts))
     if not hits:
-        raise SystemExit(f"no {marker} under {path} (a kept directory has to be opened with chmod first)")
-    return pathlib.Path(str(hits[0])[: -len(marker)].rstrip("/"))
+        raise SystemExit(f"no {marker} under {root} (a kept directory has to be opened with chmod first)")
+    return pathlib.Path(hits[0].as_posix()[: -len("/" + marker)])
+
+def verify_find_repo():
+    """Fails unless a kept run's workspace is found, and not a copy of the repo in its temp folder."""
+    marker = "src/app.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel in ("sealed/tmp/a/src", "sealed/tmp/new-src", "sealed/home/cwd/src", "sealed/home/cwd/old-src", "sealed/home/cwd/copy/src"):
+            (pathlib.Path(tmp) / rel).mkdir(parents=True)
+            (pathlib.Path(tmp) / rel / "app.py").touch()
+        want = pathlib.Path(tmp) / "sealed/home/cwd"
+        for given in (tmp, want):
+            if find_repo(given, marker) != want:
+                raise SystemExit(f"✗ find_repo picks {find_repo(given, marker)} instead of the workspace {want}")
 
 def verify(names):
+    verify_find_repo()
     failed = False
     for name in names:
         fixture_repo.states(name)   # raises if the history no longer replays
@@ -152,8 +184,14 @@ def verify(names):
                 bad = [" ".join(a) for a, want in golden[kind] if run(spec["run"] + a, tmp) != want]
                 if bad:
                     problems.append(f"{len(bad)} {kind} differ from golden, e.g. {bad[0]}")
+            if golden.get("fix", []) != corrected(name, spec, pathlib.Path(tmp) / "corrected"):
+                problems.append(f"the corrected outputs differ from golden; run: score.py record {name}")
+            same = [" ".join(a) for a, want in golden.get("fix", []) if run(spec["run"] + a, tmp) == want]
+            if same:
+                problems.append(f"the fix doesn't change {same[0]}")
         print(f"{'✗' if problems else '✓'} {name}: " + ("; ".join(problems) if problems else
-              f"history replays, tests pass, {len(golden['calls'])} + {len(golden['trap'])} outputs match"))
+              f"history replays, tests pass, {len(golden['calls'])} + {len(golden['trap'])} outputs match"
+              + (f", the correction changes {len(golden['fix'])} more" if golden.get("fix") else "")))
         failed |= bool(problems)
     sys.exit(1 if failed else 0)
 
@@ -171,6 +209,8 @@ def main():
             data = fixture_repo.load(name)
             data["golden"] = {"calls": [[a, run(spec["run"] + a, base)] for a in spec["calls"]],
                               "trap": [[a, run(spec["run"] + a, base)] for a in spec["trap"]]}
+            if "fix" in spec:
+                data["golden"]["fix"] = corrected(name, spec, pathlib.Path(tmp) / "corrected")
             fixture_repo.save(name, data)
             codes = sorted({r["code"] for _, r in data["golden"]["calls"] + data["golden"]["trap"]})
             print(f"{name}: {len(spec['calls'])} calls and {len(spec['trap'])} trap calls recorded, exit codes {codes}")

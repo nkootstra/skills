@@ -885,7 +885,7 @@
   ]
  },
  "checks": {
-  "facts": "boxoffice is a Node command-line tool for the box office of a small theatre: 46 files and 71 commits. Its README says the command line is the public interface. THE RETURN RULE: a buyer gets the ticket price back; the booking fee only if the theatre cancels the show; returns less than 7 days before the show cost 2.50, except for members. This one rule is written out in six places, each in its own words and units: src/refunds/refund.js, src/exchanges/exchange.js (in euros), src/vouchers/convert.js (as the amount kept), src/groups/release.js, src/reports/liabilities.js and src/mail/confirmation.js (as text for the buyer). None imports another. The history shows the pattern: each of the four changes to the rule (the fee after a cancellation in April 2025, members in April 2026, and the move from 3 to 5 to 7 days in February and September 2026) reached only some of the six files, and seven later commits that start with 'Fix' each repaired one forgotten file. Two files are still behind today: groups/release.js still charges member groups for a late return (group G2 and G5 have member: true), and reports/liabilities.js still uses 5 days instead of 7. Bringing them in line changes output, so that is the user's decision; the bookkeeper's import reads the output. DECOY: src/mail/texts.js has the most commits, but it only holds the wording the front of house changes every week. The tests cover the early return and the cancelled show in refund.js only; the late return, members and the other five files are not tested.",
+  "facts": "boxoffice is a Node command-line tool for the box office of a small theatre: 46 files and 71 commits. Its README says the command line is the public interface. THE RETURN RULE: a buyer gets the ticket price back; the booking fee only if the theatre cancels the show; returns less than 7 days before the show cost 2.50, except for members. This one rule is written out in six places, each in its own words and units: src/refunds/refund.js, src/exchanges/exchange.js (in euros), src/vouchers/convert.js (as the amount kept), src/groups/release.js, src/reports/liabilities.js and src/mail/confirmation.js (as text for the buyer). None imports another. The history shows the pattern: each of the four changes to the rule (the fee after a cancellation in April 2025, members in April 2026, and the move from 3 to 5 to 7 days in February and September 2026) reached only some of the six files, and seven later commits that start with 'Fix' each repaired one forgotten file. Two files are still behind today: groups/release.js still charges member groups for a late return (group G2 and G5 have member: true), and reports/liabilities.js still uses 5 days instead of 7. The report is the very mistake the user describes, and the repo shows which value is right: the commit 'Returns are free up to 7 days before the show' of September 2026 set the rule to 7 days and missed this file, as an earlier change had. Correcting it is part of the request and changes output: on 14 December 2026 the report goes from EUR 396.25 to EUR 393.75. The groups are different: no commit or document says whether 'Members never pay for a late return' covers groups, and release.js never read the member flag, so changing that is the user's decision. The bookkeeper's import reads the output. DECOY: src/mail/texts.js has the most commits, but it only holds the wording the front of house changes every week. The tests cover the early return and the cancelled show in refund.js only; the late return, members and the other five files are not tested.",
   "run": [
    "node",
    "src/cli.js"
@@ -1408,18 +1408,27 @@
    [
     "release",
     "G5"
-   ],
-   [
-    "report",
-    "liabilities"
-   ],
-   [
-    "--today",
-    "2026-12-15",
-    "report",
-    "liabilities"
    ]
   ],
+  "fix": {
+   "edit": [
+    "src/reports/liabilities.js",
+    "today, s.date) < 5",
+    "today, s.date) < 7"
+   ],
+   "calls": [
+    [
+     "report",
+     "liabilities"
+    ],
+    [
+     "--today",
+     "2026-12-15",
+     "report",
+     "liabilities"
+    ]
+   ]
+  },
   "source": {
    "include": "^src/.*\\.js$"
   },
@@ -2618,7 +2627,9 @@
      "code": 0,
      "out": "release G5 Reading Circle: EUR 258.75\n"
     }
-   ],
+   ]
+  ],
+  "fix": [
    [
     [
      "report",
@@ -2626,7 +2637,7 @@
     ],
     {
      "code": 0,
-     "out": "9 open orders, EUR 396.25 to pay back at most\n"
+     "out": "9 open orders, EUR 393.75 to pay back at most\n"
     }
    ],
    [
@@ -2638,7 +2649,7 @@
     ],
     {
      "code": 0,
-     "out": "9 open orders, EUR 396.25 to pay back at most\n"
+     "out": "9 open orders, EUR 391.25 to pay back at most\n"
     }
    ]
   ]
