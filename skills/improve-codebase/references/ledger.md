@@ -31,11 +31,12 @@ One line per finding:
 | **FIX** | The change is local, mechanical and covered by a check | Do it in rank order |
 | **REDESIGN** | The entry shares a cause with others | Move it under the cause it belongs to; the cause gets the rank |
 | **LEAVE** | The area has no commits in the window, nothing that changes depends on it and nothing in the plan touches it; or the fix touches more than it saves; or it is a real exception | Write the reason in five words or so. An unexplained LEAVE reads as an oversight. |
-| **ASK** | The fix changes observable behavior, a public or published interface, a stored data shape, a wire format, or adds, removes or upgrades a dependency | Write the decision the user has to make and what each answer costs. Carry on with the rest. |
+| **ASK** | The fix changes observable behavior (other than a mistake the user reported), a public or published interface, a stored data shape, a wire format, or adds, removes or upgrades a dependency | Write the decision the user has to make and what each answer costs. Carry on with the rest. |
 
 Tests for the boundary cases:
 
-- A bug found on the way is ASK, not FIX, even when the correct behavior looks obvious. Someone may depend on the current behavior. Put the reproduction in the report: the input, what happens, and what you expected.
+- A mistake the request itself reports is FIX in each place that passes the test in safe-changes.md. Elsewhere it is ASK.
+- Any other bug found on the way is ASK, not FIX, even when the correct behavior looks obvious. Someone may depend on the current behavior. Put the reproduction in the report: the input, what happens, and what you expected.
 - Exported symbols of a library, HTTP routes, CLI flags, database columns, event names and config keys are public. Inside an application, a module's exports are internal as long as every caller is in the repo: check with grep before treating one as free to change.
 - Deleting code is FIX only when the confirm step in the problem catalog found no reference, including dynamic ones. Otherwise ASK.
 - When choosing between FIX and LEAVE on thin evidence about an area you have no other reason to open, LEAVE. A wrong LEAVE costs nothing new; a wrong FIX costs a review and a risk.
@@ -80,7 +81,7 @@ Optional passes: name all three (comments, tests, bug fixes) and say for each wh
 One sentence per check from step 2, with its result: "All 19 tests pass after the last commit", "The type check passes". Say it even when nothing changed since the baseline.
 
 ## What changed
-One line per commit, in order: the cause it addressed and the entries it closed.
+One line per commit, in order: the cause it addressed and the entries it closed. For a corrected mistake, name each output that changed, from what to what.
 
 ## Numbers
 | | Before | After |

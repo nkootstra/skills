@@ -163,7 +163,7 @@ Plugin: `engineering-skills`.
 
 #### improve-codebase
 
-Quality is measured as what the next change costs. Structure changes and behavior changes never share a commit: anything that would alter behavior, a public interface, a data shape or a dependency is reported as a decision for you, and the run continues without it.
+Quality is measured as what the next change costs. Structure changes and behavior changes never share a commit: anything that would alter behavior, a public interface, a data shape or a dependency is reported as a decision for you, and the run continues without it. The exceptions are a wrong result you report in the request, which it corrects wherever the same mistake occurs, and the bug-fix pass below.
 
 The workflow:
 1. Set the mode: **audit** (a ledger and a ranked plan, no changes) or **improve** (carry the work through to a stop rule). In improve mode it asks once which optional passes to add: **comments** (remove comments that only restate the code), **tests** (remove tests that can't catch a bug, rewrite tests tied to internals, fix flaky tests at their cause) and **bug fixes** (each in its own commit, with a test that fails first). It skips the question when the request already says, when you're away, or in audit mode, and without an answer it runs none.

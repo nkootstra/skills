@@ -13,7 +13,7 @@ metadata:
 Quality here means one thing: **what the next change costs.** A codebase is in good shape when a typical change lands in one place, the reader can trust what they read, and a mistake shows up in a check instead of in production. Tidiness that doesn't lower that cost is not the goal, and neither is a style the code "should" follow.
 
 Three rules govern everything below:
-- **Behavior stays the same.** Structure changes and behavior changes never share a commit. A change that alters behavior, a public interface, a stored data shape or a dependency is the user's decision: it goes in the report, and the run continues without it. The one exception is the bug-fix pass, when the user chose it in step 1.
+- **Behavior stays the same.** Structure changes and behavior changes never share a commit. A change that alters behavior, a public interface, a stored data shape or a dependency is the user's decision: it goes in the report, and the run continues without it. There are two exceptions, never in an audit: the bug-fix pass, when the user chose it in step 1, and a wrong result the request itself reports. Correct it only in places that pass the test in safe-changes.md; any other bug stays an ASK.
 - **Evidence ranks the work.** Code that is ugly but never changes costs nothing. Rank by the hotspot score from mapping.md (commits in the last 12 months × lines) and by how many places a change touches, before judging by taste.
 - **Every step is proven.** Run the checks after each step. A step that turns a check red is fixed or reverted before the next one starts.
 
@@ -22,7 +22,7 @@ Three rules govern everything below:
 - When mapping the codebase and collecting git evidence, load [mapping.md](references/mapping.md) for the two scripts and how to read them.
 - When looking for problems, load [problem-catalog.md](references/problem-catalog.md): how to confirm a finding, the kinds of workaround, and what is not a finding.
 - When writing findings, choosing dispositions, grouping them under a cause, or writing the final report, load [ledger.md](references/ledger.md). It holds the full definitions of the four dispositions.
-- Before changing code, load [safe-changes.md](references/safe-changes.md): pinning behavior, step sequences for moves and interface changes, the rules for comments and tests, and how to run each optional pass.
+- Before changing code, load [safe-changes.md](references/safe-changes.md): pinning behavior, step sequences for moves and interface changes, the rules for comments and tests, and how to correct a reported mistake or run each optional pass.
 
 ## 1. Set the mode and the limits
 
@@ -66,13 +66,13 @@ Before fixing anything, sort the entries by the requirement or piece of knowledg
 
 ## 6. Change in verified steps
 
-Read safe-changes.md first. One cause per commit, in rank order. Before each step, confirm a check covers the code you are about to move; if none does, pin the behavior first. Run the fast checks after each step and the full baseline before each commit, or once per group when it takes longer than five minutes. Keep each commit to something a reviewer can verify in one read: a move, a rename, an extraction, a deletion, a replaced interface. When a step turns out to need a behavior change, stop that group, mark it ASK, undo your own uncommitted edits to its files and continue with the next group. Delete what the redesign made unnecessary, workarounds included, in the same commit that makes them unnecessary. The chosen optional passes come after all structural work, in this order: comments, bug fixes, tests.
+Read safe-changes.md first. One cause per commit, in rank order. Before each step, confirm a check covers the code you are about to move; if none does, pin the behavior first. Run the fast checks after each step and the full baseline before each commit, or once per group when it takes longer than five minutes. Keep each commit to something a reviewer can verify in one read: a move, a rename, an extraction, a deletion, a replaced interface. When a step turns out to need any behavior change but the correction of a reported mistake, stop that group, mark it ASK, undo your own uncommitted edits to its files and continue with the next group. Delete what the redesign made unnecessary, workarounds included, in the same commit that makes them unnecessary. The chosen optional passes come after all structural work, in this order: comments, bug fixes, tests.
 
 ## 7. Look again, stop, report
 
 After each group's commits, rerun the evidence of every entry you marked done: if the grep still matches or the count has not dropped, the entry is still open. After the last group, read the changed areas once more as if for the first time, or hand them to a subagent that has not seen the ledger. Do the FIX and REDESIGN entries this adds in the top half by hotspot score, then stop. Every FIX and REDESIGN entry must end done, or moved to LEAVE or ASK with a reason. Then run the full baseline once more and compare it with step 2.
 
-Report with the template in ledger.md; read it now if it is not in context, and keep its section headings. The report says which optional passes ran, whether observable behavior is unchanged, the result of every check after the last commit, what changed and why, the numbers before and after, the check that would catch each removed cause coming back, every ASK with the decision it needs, what was left and why, and what you could not verify. Keep observed facts and judgment in separate sentences.
+Report with the template in ledger.md; read it now if it is not in context, and keep its section headings. The report says which optional passes ran, whether observable behavior is unchanged, each output a correction changed (from what to what), the result of every check after the last commit, what changed and why, the numbers before and after, the check that would catch each removed cause coming back, every ASK with the decision it needs, what was left and why, and what you could not verify. Keep observed facts and judgment in separate sentences.
 
 ## Companion skills
 
